@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Text transform</title>
+<meta name="claude:search" content="A text transformation tool. Paste text, stack steps such as change case, remove accents, sort lines, find and replace, extract emails, Base64 or JSON formatting, and copy the live result. White and grey panels with a yellow output panel. Also known as a text converter, case converter, string utilities or text cleaner.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#f2f2ee);--soft:light-dark(#55554f,#b4b4ad);--plane:light-dark(#e6e6e2,#2a2a28);--field:light-dark(#fff,#1a1a19);--line:light-dark(#8a8a84,#77776f);--bad:light-dark(#a61b0f,#ff9b8c);--y:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+header,main,.in{max-width:1400px;margin:auto;padding-inline:max(16px,3vw)}
+header{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between;padding-block:24px 18px}
+h1{font-size:clamp(32px,4vw,44px);font-weight:500;line-height:1.05;margin:0;letter-spacing:-.02em}
+h2{white-space:nowrap;font-size:18px;font-weight:600;margin:0}
+h3{font-size:16px;font-weight:600;margin:0 0 6px}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select{min-height:44px;border:1px solid var(--line);background:transparent;border-radius:3px;padding:0 14px;cursor:pointer}
+button:hover{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.4;cursor:default;background:transparent;color:inherit}
+select,option{background-color:var(--field)}
+:focus-visible{outline:3px solid light-dark(#1555d6,#8fb8ff);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.work{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(280px,.85fr) minmax(0,1fr);grid-template-areas:"a s b";padding-bottom:40px}
+.work>section{padding:16px;display:flex;flex-direction:column;gap:12px;border-radius:3px;background:var(--plane)}
+#a{grid-area:a}#s{grid-area:s;background:none;border:1px solid var(--line)}
+#b{grid-area:b;background:var(--y);color:#111;color-scheme:light;--line:#6b6200}
+#b button:hover{background:#111;color:#fff}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.top span{font-size:14px;font-variant-numeric:tabular-nums;text-align:right}
+textarea{width:100%;flex:1;min-height:clamp(220px,50vh,520px);resize:vertical;border:0;border-radius:2px;padding:14px;background:var(--field);line-height:1.55;tab-size:4}
+#b textarea{background:#fff8b0}
+#list{list-style:none;margin:0;padding:0;display:grid;gap:0;max-height:560px;overflow-y:auto}
+#list li{border-top:1px solid var(--line);padding:6px 0 10px}
+#list .h{display:flex;align-items:center;gap:2px}
+#list label.n{flex:1;display:flex;gap:10px;align-items:center;min-height:44px;font-weight:500;cursor:pointer}
+#list .h button{border:0;width:40px;padding:0;flex:none}
+#list .off .n span{text-decoration:line-through;color:var(--soft)}
+input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--ink);flex:none}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.f label{font-size:14px;color:var(--soft)}
+.f label.c{display:flex;gap:8px;align-items:center;min-height:36px}
+.f input:not([type=checkbox]),#q{width:100%;min-height:44px;border:1px solid var(--line);border-radius:3px;background:var(--field);color:var(--ink);padding:0 10px;font-size:16px}
+.err{color:var(--bad);font-size:14px;margin:6px 0 0}
+.hint{color:var(--soft);font-size:14px;margin:0}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;display:block;margin:auto}
+.lib{background:var(--plane);padding-block:32px 48px}
+.lib .top{align-items:center;flex-wrap:wrap;margin-bottom:20px}
+.lib #q{max-width:320px}
+#cat{columns:4 230px;column-gap:28px}
+#cat div{break-inside:avoid;margin-bottom:24px}
+#cat button{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:8px 6px;line-height:1.3}
+#cat small{display:block;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+#cat button:hover small{color:inherit}
+@media(max-width:1020px){.work{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"a b" "s s"}textarea{min-height:260px}}
+@media(max-width:560px){.work{grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "s" "b"}textarea{min-height:190px}header .row{width:100%;flex-wrap:nowrap}#preset{flex:1}}
+</style></head><body>
+<header><h1>Text transform</h1>
+<div class="row"><select id="preset" aria-label="Load a preset"><option value="">Load a preset…</option></select><button id="undo" disabled>Undo</button></div></header>
+<main class="work">
+<section id="a"><div class="top"><h2><label for="src">Your text</label></h2><span id="sa"></span></div>
+<textarea id="src" spellcheck="false" placeholder="Type, paste or drop a text file here"></textarea>
+<div class="row"><button id="open">Open file</button><button id="clear">Clear</button><input type="file" id="file" hidden></div><p class="hint" id="note">Sample text. Replace it with your own; it stays in this browser.</p></section>
+<section id="s"><div class="top"><h2>Steps, in order</h2><span id="sc"></span></div>
+<select id="add" aria-label="Add a step"><option value="">Add a step…</option></select>
+<ol id="list"></ol><p class="hint" id="none" hidden>No steps yet, so the result matches your text. Add one above or from the list below.</p></section>
+<section id="b"><div class="top"><h2><label for="out">Result</label></h2><span id="sb"></span></div>
+<textarea id="out" readonly spellcheck="false"></textarea>
+<div class="row"><button id="copy">Copy result</button><button id="reuse">Use as input</button></div></section>
+</main>
+<div class="lib"><div class="in"><div class="top"><h2>All transforms</h2><input id="q" type="search" placeholder="Search transforms" aria-label="Search transforms"></div>
+<div id="cat"></div><p class="hint" id="nohit" hidden>No transform matches that search.</p></div></div>
+<script>
+{
+const $=i=>document.getElementById(i), cap=w=>w.charAt(0).toUpperCase()+w.slice(1);
+const lines=f=>s=>s.split('\n').map(f).join('\n'), all=f=>s=>f(s.split('\n')).join('\n');
+const words=s=>s.normalize('NFC').replace(/([\p{Ll}\d])(\p{Lu})/gu,'$1 $2').replace(/(\p{Lu}+)(\p{Lu}\p{Ll})/gu,'$1 $2').toLowerCase().match(/[\p{L}\p{N}\p{M}]+/gu)||[];
+const join=(sep,f=w=>w)=>lines(l=>words(l).map(f).join(sep));
+const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').normalize('NFC').replace(/đ/g,'d').replace(/Đ/g,'D');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const un=s=>s.replace(/\\([nt\\])/g,(m,c)=>({n:'\n',t:'\t','\\':'\\'})[c]);
+const cmp=new Intl.Collator(undefined,{numeric:true}).compare;
+const pull=r=>s=>(s.match(r)||[]).join('\n');
+const say=(f,m)=>s=>{try{return f(s)}catch{throw Error(m)}};
+const ent=document.createElement('textarea');
+const b64=s=>{let o='';for(const b of new TextEncoder().encode(s))o+=String.fromCharCode(b);return btoa(o)};
+const un64=s=>new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(s.replace(/\s/g,'').replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)));
+function replace(s,o){
+  if(!o.find)return s;
+  const fl='gm'+(o.match?'':'i');
+  if(!o.regex)return s.replace(new RegExp(un(o.find).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),fl),()=>un(o.with));
+  let r;try{r=new RegExp(o.find,fl+'u')}catch{try{r=new RegExp(o.find,fl)}catch(e){throw Error('That pattern is not a valid regular expression.')}}
+  return s.replace(r,un(o.with));
+}
+function wrap(s,o){
+  const n=Math.floor(+o.width);if(!(n>0))throw Error('Width must be 1 or more.');
+  return lines(l=>{if(l.length<=n)return l;const r=[];let c='';for(const w of l.split(/\s+/)){if(c&&c.length+1+w.length>n){r.push(c);c=w}else c=c?c+' '+w:w}r.push(c);return r.join('\n')})(s);
+}
+// id, name, description, function, fields [key,label,default]
+const groups=[
+['Case',[
+['upper','UPPERCASE','Every letter capital',s=>s.toUpperCase()],
+['lower','lowercase','Every letter small',s=>s.toLowerCase()],
+['sentence','Sentence case','Capital at each sentence and line start',s=>s.toLowerCase().replace(/(^|[.!?]\s+)([^\p{L}\p{N}\n]*)(\p{L})/gmu,(m,a,b,c)=>a+b+c.toUpperCase())],
+['title','Title Case','Capital on every word',s=>s.toLowerCase().replace(/(^|[^\p{L}\p{N}\p{M}'’])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase())],
+['swap','sWAP cASE','Capitals become small and back',s=>s.replace(/\p{L}/gu,c=>c===c.toUpperCase()?c.toLowerCase():c.toUpperCase())]]],
+['Names for code',[
+['camel','camelCase','orderTotalPrice',lines(l=>words(l).map((w,i)=>i?cap(w):w).join(''))],
+['pascal','PascalCase','OrderTotalPrice',join('',cap)],
+['snake','snake_case','order_total_price',join('_')],
+['constant','CONSTANT_CASE','ORDER_TOTAL_PRICE',join('_',w=>w.toUpperCase())],
+['kebab','kebab-case','order-total-price',join('-')],
+['slug','URL slug','kebab-case without accents',lines(l=>words(plain(l)).join('-'))]]],
+['Clean up',[
+['trim','Trim lines','Remove spaces at both ends',lines(l=>l.trim())],
+['spaces','Collapse spaces','Many spaces or tabs become one',s=>s.replace(/[^\S\n]+/g,' ')],
+['blank','Remove blank lines','',all(a=>a.filter(l=>l.trim()))],
+['unwrap','Join broken lines','Keeps paragraphs apart',s=>s.split(/\n\s*\n/).map(p=>p.trim().replace(/\s*\n\s*/g,' ')).join('\n\n')],
+['accents','Remove accents','Đà Nẵng becomes Da Nang',plain],
+['quotes','Straighten quotes','Curly quotes and long dashes to plain',s=>s.replace(/[“”„]/g,'"').replace(/[‘’‚]/g,"'").replace(/[–—]/g,'-').replace(/…/g,'...')],
+['punct','Remove punctuation','',s=>s.replace(/[\p{P}\p{S}]/gu,'')],
+['tags','Strip HTML tags','Keeps the text between them',s=>s.replace(/<!--[\s\S]*?-->|<\/?[a-z][^>]*>/gi,'')]]],
+['Lines',[
+['az','Sort A to Z','2 comes before 10',all(a=>a.sort(cmp))],
+['za','Sort Z to A','',all(a=>a.sort((x,y)=>cmp(y,x)))],
+['len','Sort by length','Shortest first',all(a=>a.sort((x,y)=>x.length-y.length))],
+['uniq','Remove duplicates','Keeps the first of each line',all(a=>[...new Set(a)])],
+['flip','Reverse line order','',all(a=>a.reverse())],
+['num','Number lines','1. 2. 3.',lines((l,i)=>i+1+'. '+l)],
+['affix','Add before and after','To every line',(s,o)=>lines(l=>un(o.before)+l+un(o.after))(s),[['before','Before','- '],['after','After','']]],
+['joinw','Join lines with','One line, with a separator',(s,o)=>s.split('\n').join(un(o.sep)),[['sep','Separator',', ']]],
+['split','Split into lines at','Break at a separator',(s,o)=>o.sep?s.split(un(o.sep)).join('\n'):s,[['sep','Separator',',']]],
+['wrap','Wrap at width','Break long lines between words',wrap,[['width','Characters',72]]]]],
+['Find',[
+['replace','Find and replace','Plain text or regular expression',replace,[['find','Find',''],['with','Replace with',''],['match','Match case',false],['regex','Regular expression',false]]],
+['keep','Keep lines containing','',(s,o)=>o.text?all(a=>a.filter(l=>l.toLowerCase().includes(o.text.toLowerCase())))(s):s,[['text','Text','']]],
+['drop','Remove lines containing','',(s,o)=>o.text?all(a=>a.filter(l=>!l.toLowerCase().includes(o.text.toLowerCase())))(s):s,[['text','Text','']]],
+['emails','Extract emails','One per line',pull(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)],
+['urls','Extract links','One per line',pull(/https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)\]]/g)],
+['nums','Extract numbers','One per line',pull(/-?\d+(?:[.,]\d+)*/g)]]],
+['Encode and format',[
+['jsonp','Format JSON','Indented by two spaces',say(s=>JSON.stringify(JSON.parse(s),null,2),'This text is not valid JSON.')],
+['jsonm','Minify JSON','',say(s=>JSON.stringify(JSON.parse(s)),'This text is not valid JSON.')],
+['urle','URL encode','',say(encodeURIComponent,'This text has a broken character that cannot be encoded.')],
+['urld','URL decode','',say(decodeURIComponent,'This text is not valid URL encoding.')],
+['b64e','Base64 encode','',b64],
+['b64d','Base64 decode','',say(un64,'This text is not Base64-encoded text.')],
+['hte','Escape HTML','< becomes &lt;',esc],
+['htd','Unescape HTML','&lt; becomes <',s=>s.replace(/&(#\d+|#x[\da-f]+|[a-z]\w*);/gi,m=>{ent.innerHTML=m;return ent.value})],
+['rev','Reverse text','Last character first',s=>[...s.normalize('NFC')].reverse().join('')]]]];
+const T={};for(const[,g]of groups)for(const[id,name,d,fn,fields=[]]of g)T[id]={name,fn,fields};
+const presets=[
+['Tidy pasted text',['quotes','spaces','trim','unwrap']],
+['Clean and sort a list',['trim','blank','uniq','az']],
+['Titles to URL slugs',['trim','blank','slug']],
+['Lines to a quoted list',['trim','blank',['affix',{before:"'",after:"'"}],'joinw']],
+['Unique email addresses',['emails','lower','uniq','az']]];
+const sample='  Quarterly report – Đà Nẵng office \n\nMeeting   notes: Café Crème launch\nQuarterly report – Đà Nẵng office\n  “Spring” product photos\nBudget 2027, version 10\nBudget 2027, version 2';
+let steps=[],hist=[],n=0,edited=false,before;
+const make=x=>{const[id,o]=Array.isArray(x)?x:[x];return{k:++n,id,on:true,o:{...Object.fromEntries(T[id].fields.map(f=>[f[0],f[2]])),...o}}};
+const pack=()=>steps.map(s=>({id:s.id,on:s.on,o:{...s.o}}));
+const load=a=>(Array.isArray(a)?a:[]).filter(s=>s&&T[s.id]).map(s=>({...make([s.id,s.o]),on:s.on!==false}));
+const state=()=>({v:1,text:$('src').value,steps:pack(),edited});
+const mark=text=>{hist.push({steps:pack(),text:text?$('src').value:null});if(hist.length>50)hist.shift()};
+const count=s=>{const c=s.match(/\S+/g);return`${[...s].length.toLocaleString()} characters, ${(c?c.length:0).toLocaleString()} words, ${(s?s.split('\n').length:0).toLocaleString()} lines`};
+const I={up:'M5 12l7-7 7 7M12 5v14',down:'M5 12l7 7 7-7M12 19V5',del:'M6 6l12 12M18 6L6 18'};
+const btn=(a,s,l,d)=>`<button data-a="${a}" id="${a}${s.k}" aria-label="${l} ${esc(T[s.id].name)}" title="${l}" ${d?'disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[a]}"/></svg></button>`;
+function draw(){
+  $('list').innerHTML=steps.map((s,i)=>`<li data-k="${s.k}" class="${s.on?'':'off'}"><div class="h"><label class="n"><input type="checkbox" id="on${s.k}" data-on ${s.on?'checked':''}><span>${esc(T[s.id].name)}</span></label>${btn('up',s,'Move up',!i)}${btn('down',s,'Move down',i===steps.length-1)}${btn('del',s,'Remove')}</div>${T[s.id].fields.length?`<div class="f">${T[s.id].fields.map(([k,l,d])=>typeof d==='boolean'?`<label class="c"><input type="checkbox" id="${k}-${s.k}" data-f="${k}" ${s.o[k]?'checked':''}>${l}</label>`:`<label>${l}<input id="${k}-${s.k}" data-f="${k}" ${typeof d==='number'?'type="number" min="1"':'type="text"'} autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(s.o[k])}"></label>`).join('')}</div>`:''}<p class="err" role="status" hidden></p></li>`).join('');
+  $('none').hidden=!!steps.length;$('undo').disabled=!hist.length;run();
+}
+function run(){
+  let t=$('src').value;$('sa').textContent=count(t);
+  for(const s of steps){
+    let e='';if(s.on&&t)try{t=T[s.id].fn(t,s.o)}catch(x){e=x.message+' Step skipped.'}
+    const p=$('list').querySelector(`[data-k="${s.k}"] .err`);p.textContent=e;p.hidden=!e;
+  }
+  $('out').value=t;$('sb').textContent=count(t);
+  const on=steps.filter(s=>s.on).length;$('sc').textContent=on===steps.length?`${on} active`:`${on} of ${steps.length} active`;
+  $('note').textContent=edited?'Your text stays in this browser.':'Sample text. Replace it with your own; it stays in this browser.';
+  try{localStorage.setItem('text-transform',JSON.stringify(state()))}catch{}
+}
+const add=id=>{mark();steps.push(make(id));draw();$('list').scrollTop=1e6};
+const flash=(b,m)=>{const o=b.dataset.t||(b.dataset.t=b.textContent);b.textContent=m;clearTimeout(b.tm);b.tm=setTimeout(()=>b.textContent=o,1500)};
+const setText=t=>{mark(true);$('src').value=t;edited=true;draw()};
+const read=async f=>{if(!f)return;if(f.size>5e6){$('note').textContent='That file is over 5 MB. Choose a smaller one.';return}const t=await f.text();if(t.includes('\0')){$('note').textContent='That does not look like a text file.';return}setText(t)};
+
+$('add').insertAdjacentHTML('beforeend',groups.map(([g,a])=>`<optgroup label="${g}">${a.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('')}</optgroup>`).join(''));
+$('preset').insertAdjacentHTML('beforeend',presets.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join(''));
+$('cat').innerHTML=groups.map(([g,a])=>`<div><h3>${g}</h3>${a.map(t=>`<button data-id="${t[0]}">${t[1]}${t[2]?`<small>${esc(t[2])}</small>`:''}</button>`).join('')}</div>`).join('');
+$('add').onchange=e=>{const v=e.target.value;e.target.value='';if(v)add(v)};
+$('preset').onchange=e=>{const v=e.target.value;e.target.value='';if(v!==''){mark();steps=presets[v][1].map(make);draw()}};
+$('cat').onclick=e=>{const b=e.target.closest('button');if(!b)return;add(b.dataset.id);
+  let s=b.querySelector('small');if(!s){s=document.createElement('small');b.append(s)}flash(s,'Added as step '+steps.length)};
+$('q').oninput=e=>{const q=e.target.value.trim().toLowerCase();let hit=0;for(const d of $('cat').children){let k=0;const g=d.firstChild.textContent.toLowerCase().includes(q);for(const b of d.querySelectorAll('button')){b.hidden=!g&&!b.textContent.toLowerCase().includes(q);k+=!b.hidden}d.hidden=!k;hit+=k}$('nohit').hidden=!!hit};
+const at=e=>steps.findIndex(s=>s.k==e.target.closest('li')?.dataset.k);
+$('list').onclick=e=>{const b=e.target.closest('button'),i=at(e);if(!b||i<0)return;mark();const[s]=steps.splice(i,1),a=b.dataset.a;
+  if(a!=='del')steps.splice(i+(a==='up'?-1:1),0,s);draw();
+  const f=a==='del'?$('add'):$(a+s.k).disabled?$((a==='up'?'down':'up')+s.k):$(a+s.k);f?.focus()};
+$('list').addEventListener('focusin',()=>before=pack());
+$('list').oninput=e=>{const s=steps[at(e)],x=e.target;if(!s)return;
+  if('on'in x.dataset){mark();s.on=x.checked;x.closest('li').className=s.on?'':'off';$('undo').disabled=false}
+  else s.o[x.dataset.f]=x.type==='checkbox'?x.checked:x.value;run()};
+$('list').onchange=e=>{if(e.target.dataset.f&&before){hist.push({steps:before,text:null});before=pack();$('undo').disabled=false}};
+$('undo').onclick=()=>{const h=hist.pop();if(!h)return;steps=load(h.steps);if(h.text!==null)$('src').value=h.text;draw()};
+$('src').oninput=()=>{edited=true;run()};
+$('clear').onclick=()=>{setText('');$('src').focus()};
+$('reuse').onclick=()=>{const t=$('out').value;mark(true);$('src').value=t;steps=[];edited=true;draw()};
+$('copy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText($('out').value);flash(b,'Copied')}catch{$('out').focus();$('out').select();flash(b,'Selected, press copy')}};
+$('open').onclick=()=>$('file').click();
+$('file').onchange=e=>{read(e.target.files[0]);e.target.value=''};
+$('a').ondragover=e=>{if([...e.dataTransfer.types].includes('Files'))e.preventDefault()};
+$('a').ondrop=e=>{if(e.dataTransfer.files.length){e.preventDefault();read(e.dataTransfer.files[0])}};
+const start=d=>{
+  if(!d||typeof d.text!=='string')try{d=JSON.parse(localStorage.getItem('text-transform'))}catch{}
+  if(d&&typeof d.text==='string'){$('src').value=d.text;steps=load(d.steps);edited=!!d.edited}
+  else{$('src').value=sample;steps=['quotes','spaces','trim','blank','uniq','az'].map(make)}
+  draw()};
+const hot=window.claude?.hot;
+hot?.snapshot?.(state);
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script></body></html>
