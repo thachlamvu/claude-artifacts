@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Công cụ tính công tác phí</title>
+<meta name="claude:search" content="Công cụ tính công tác phí và lập bảng kê thanh toán theo mẫu C17-HD. Người dùng chọn nơi đến trong bảng khoảng cách xã, phường, nhập giá xăng theo từng đợt, công cụ tính tiền xăng, phụ cấp, tiền phòng rồi xuất file Excel. Nền xanh băng, tờ bảng kê trắng xem trước. Tên khác: máy tính công tác phí, travel expense calculator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e6f5fa);--card:light-dark(#fff,#0d3242);--line:light-dark(#9fc4d1,#2f5c6e);--mut:light-dark(#3f6170,#a5c6d3);--hot:light-dark(#c4004f,#ff7aac);--soft:light-dark(#eff8fb,#0a2a38)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:28px 16px 64px}
+h1,h2,.sum b{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,5vw,42px)}h2{font-size:23px}
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;justify-content:space-between;align-items:end;margin-bottom:22px}
+.sum b{display:block;font-size:clamp(34px,6vw,52px);color:var(--hot);white-space:nowrap}
+.sum span,.note,small{color:var(--mut);font-size:14px}
+section{margin-top:32px}.hd{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px}
+.card{background:var(--card);border-radius:10px;padding:16px;margin-bottom:12px}
+.g{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
+.g>*{grid-column:span 3}.w4{grid-column:span 4}.w6{grid-column:span 6}.w12{grid-column:1/-1}
+label{display:block;font-size:14px;font-weight:500}
+input,select,button{font:inherit;color:inherit}
+input,select{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 10px;font-weight:400;font-size:16px;background:var(--soft);border:1px solid var(--line);border-radius:6px}
+button{min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:6px;background:transparent;cursor:pointer;font-weight:500}
+button.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--hot);outline-offset:1px}
+.cb{position:relative}.cb ul{position:absolute;z-index:5;left:0;right:0;top:100%;margin:2px 0 0;padding:4px;list-style:none;max-height:300px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px #0003}
+.cb li{padding:8px;border-radius:4px;cursor:pointer;font-size:15px}.cb li small{display:block;font-size:13px}.cb li[aria-selected=true],.cb li:hover{background:var(--bg)}
+.calc{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px 24px;font-size:15px}
+.calc strong{margin-left:auto}.warn{color:var(--hot);font-size:14px;margin:8px 0 0}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:end;margin-bottom:10px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.scroll{overflow-x:auto}
+.paper{background:#fff;color:#000;min-width:980px;padding:24px;font:15px/1.35 "Times New Roman",Times,serif;color-scheme:light}
+.paper p{margin:0 0 4px;white-space:pre-line}.paper .c{text-align:center}.paper table{width:100%;border-collapse:collapse;margin:12px 0}
+.paper td,.paper th{border:1px solid #000;padding:6px;text-align:center;white-space:pre-line}
+.sig{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;margin-top:16px}.sig b{display:block;margin-top:70px}
+#toast{position:fixed;left:16px;right:16px;bottom:16px;margin:auto;max-width:480px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:12px}#toast[hidden]{display:none}#toast button{border-color:currentColor}
+@media(max-width:860px){.g>*{grid-column:span 6}.w12{grid-column:1/-1}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.g>.w6,.g>.w4{grid-column:1/-1}}
+</style></head><body><main>
+<div class="top"><div><h1>Công cụ tính công tác phí</h1><p class="note" style="margin:8px 0 0">Số liệu ban đầu lấy từ bảng kê mẫu. Nội dung nhập được giữ lại trên trình duyệt này.</p></div>
+<div class="sum" aria-live="polite"><span>Tổng thanh toán</span><b id="total"></b><span id="adv"></span></div></div>
+
+<section style="margin-top:0"><div class="hd"><h2>Chuyến đi</h2><button id="new">Lập bảng kê mới</button></div><div id="trips"></div><button class="go" id="add">Thêm chuyến đi</button></section>
+
+<section class="two"><div><div class="hd"><h2>Giá xăng theo đợt</h2></div><div class="card"><div id="prices"></div><button id="addp">Thêm đợt giá</button><p class="note" style="margin:12px 0 0">Mỗi chuyến dùng đợt giá gần nhất tính đến ngày đi.</p></div></div>
+<div><div class="hd"><h2>Định mức</h2></div><div class="card"><div class="g" id="rates"></div><p class="note" style="margin:12px 0 0">0,1 lít/km và 100.000 đồng lấy từ bảng kê của bạn. 300.000 và 400.000 đồng theo tin báo về Nghị quyết 07/2025/NQ-HĐND tỉnh Vĩnh Long; hãy đối chiếu quy chế chi tiêu nội bộ.</p></div></div></section>
+
+<section><div class="hd"><h2>Thông tin bảng kê</h2></div><div class="card g" id="info"></div></section>
+
+<section><div class="hd"><h2>Bảng kê mẫu C17-HD</h2><button class="go" id="xls">Tải file Excel</button></div><p class="note" id="msg" role="status" style="margin:0 0 10px">Mở file Excel để in và ký.</p><div class="scroll" tabindex="0" aria-label="Xem trước bảng kê"><div class="paper" id="paper"></div></div></section>
+</main><div id="toast" role="status" hidden><span></span><button id="undo">Hoàn tác</button></div>
+<script>{
+// [nơi đến, xã phường cũ, km từ P. Trà Vinh, km từ P. An Hội, km từ P. Tân Hạnh, tỉnh cũ, xã đảo] - km một lượt
+const KM=[
+["Sở Nông nghiệp và Môi trường","Khoảng cách lấy từ bảng kê mẫu (128 km cả đi và về)",64,null,null,"",0],
+["Xã Cái Nhum","Xã An Phước (huyện Mang Thít), xã Chánh An và thị trấn Cái Nhum",56,78,29,"VL",0],
+["Xã Tân Long Hội","Xã Tân An Hội, Tân Long và Tân Long Hội",48,67,28,"VL",0],
+["Xã Nhơn Phú","Xã Mỹ An (huyện Mang Thít), Mỹ Phước và Nhơn Phú",60,82,31,"VL",0],
+["Xã Bình Phước","Xã Long Mỹ (huyện Mang Thít), Hòa Tịnh và Bình Phước",57,79,24,"VL",0],
+["Xã An Bình","Xã Hòa Ninh, Bình Hòa Phước, Đồng Phú và An Bình",83,64,25,"VL",0],
+["Xã Long Hồ","Thị trấn Long Hồ, xã Long An và xã Long Phước",56,79,16,"VL",0],
+["Xã Phú Quới","Xã Lộc Hòa, Hòa Phú, Thạnh Quới và xã Phú Quới",65,101,11,"VL",0],
+["Xã Quới Thiện","Xã Thạnh Bình và xã Quới Thiện",44,66,53,"VL",1],
+["Xã Trung Thành","Thị trấn Vũng Liêm, xã Trung Hiếu và xã Trung Thành",28,54,45,"VL",0],
+["Xã Trung Ngãi","Xã Trung Thành Đông, Trung Nghĩa và Trung Ngãi",26,54,47,"VL",0],
+["Xã Quới An","Xã Trung Thành Tây, Tân Quới Trung và Quới An",36,58,49,"VL",0],
+["Xã Trung Hiệp","Xã Tân An Luông, Trung Chánh và Trung Hiệp",36,58,41,"VL",0],
+["Xã Hiếu Phụng","Xã Hiếu Thuận, Trung An và Hiếu Phụng",38,61,34,"VL",0],
+["Xã Hiếu Thành","Xã Hiếu Nhơn, Hiếu Nghĩa và Hiếu Thành",38,72,47,"VL",0],
+["Xã Lục Sĩ Thành","Xã Phú Thành và xã Lục Sĩ Thành",60,35,50,"VL",1],
+["Xã Trà Ôn","Xã Tích Thiện và một phần diện tích tự nhiên, quy mô dân số của thị trấn Trà Ôn",53,87,38,"VL",0],
+["Xã Trà Côn","Xã Nhơn Bình, Trà Côn, Tân Mỹ và một phần diện tích tự nhiên, quy mô dân số của thị trấn Tam Bình",43,77,50,"VL",0],
+["Xã Vĩnh Xuân","Xã Hựu Thành, Thuận Thới và Vĩnh Xuân",44,77,47,"VL",0],
+["Xã Hòa Bình","Xã Xuân Hiệp, Thới Hòa và Hòa Bình",47,77,41,"VL",0],
+["Xã Hòa Hiệp","Xã Hòa Thạnh, Hòa Lộc và Hòa Hiệp",49,72,29,"VL",0],
+["Xã Tam Bình","Xã Mỹ Thạnh Trung và phần còn lại của thị trấn Tam Bình",59,82,27,"VL",0],
+["Xã Ngãi Tứ","Xã Loan Mỹ, xã Bình Ninh, một phần xã Ngãi Tứ và phần còn lại của thị trấn Trà Ôn",60,93,33,"VL",0],
+["Xã Song Phú","Xã Tân Phú (huyện Tam Bình), Long Phú, Phú Thịnh và Song Phú",71,111,20,"VL",0],
+["Xã Cái Ngang","Xã Mỹ Lộc, Tân Lộc, Hậu Lộc và Phú Lộc",64,113,17,"VL",0],
+["Xã Tân Quới","Xã Tân Bình (huyện Bình Tân), xã Thành Lợi và thị trấn Tân Quới",81,114,34,"VL",0],
+["Xã Tân Lược","Xã Tân Thành, Tân An Thạnh và Tân Lược",88,122,41,"VL",0],
+["Xã Mỹ Thuận","Xã Thành Trung, Nguyễn Văn Thảnh và Mỹ Thuận",76,108,28,"VL",0],
+["Xã Long Hữu","Xã Hiệp Thạnh và xã Long Hữu",47,91,111,"TV",0],
+["Xã Càng Long","Thị trấn Càng Long, xã Mỹ Cẩm và xã Nhị Long Phú",27,47,53,"TV",0],
+["Xã An Trường","Xã Tân Bình (huyện Càng Long), An Trường A và An Trường",23,52,57,"TV",0],
+["Xã Tân An","Xã Huyền Hội và xã Tân An",29,61,61,"TV",0],
+["Xã Nhị Long","Xã Đại Phước, Đức Mỹ và Nhị Long",20,43,65,"TV",0],
+["Xã Bình Phú","Xã Song Phú (huyện Châu Thành), Đại Phúc và Phương Thạnh",16,41,59,"TV",0],
+["Xã Châu Thành","Thị trấn Châu Thành (huyện Châu Thành, tỉnh Trà Vinh) vàcác xã Mỹ Chánh (huyện Châu Thành), Thanh Mỹ, Đa Lộc",12,57,76,"TV",0],
+["Xã Song Lộc","Xã Lương Hòa (huyện Châu Thành), Lương Hòa A và Song Lộc",14,57,73,"TV",0],
+["Xã Hưng Mỹ","Xã Hòa Lợi (huyện Châu Thành), Phước Hảo và Hưng Mỹ",13,58,81,"TV",0],
+["Xã Cầu Kè","Thị trấn Cầu Kè, xã Hòa Ân và xã Châu Điền",42,73,61,"TV",0],
+["Xã Phong Thạnh","Xã Ninh Thới, Phong Phú và Phong Thạnh",37,71,67,"TV",0],
+["Xã An Phú Tân","Xã Hòa Tân và xã An Phú Tân",52,81,51,"TV",0],
+["Xã Tam Ngãi","Xã Thông Hòa, Thạnh Phú và Tam Ngãi",46,74,62,"TV",0],
+["Xã Tiểu Cần","Thị trấn Tiểu Cần, xã Phú Cần và xã Hiếu Trung",25,69,72,"TV",0],
+["Xã Tân Hòa","Xã Long Thới (huyện Tiểu Cần) và xã Tân Hòa",33,87,13,"TV",0],
+["Xã Hùng Hòa","Xã Ngãi Hùng, Tân Hùng và xã Hùng Hòa",31,77,84,"TV",0],
+["Xã Tập Ngãi","Xã Tập Ngãi và xã Tập Ngãi",35,64,79,"TV",0],
+["Xã Cầu Ngang","Xã Mỹ Hòa (huyện Cầu Ngang), xã Thuận Hòa và thị trấn Cầu Ngang",26,76,96,"TV",0],
+["Xã Mỹ Long","Thị trấn Mỹ Long, xã Mỹ Long Bắc và xã Mỹ Long Nam",31,78,98,"TV",0],
+["Xã Vinh Kim","Xã Kim Hòa và xã Vinh Kim",19,68,88,"TV",0],
+["Xã Nhị Trường","Xã Hiệp Hòa, Trường Thọ và Nhị Trường",38,77,97,"TV",0],
+["Xã Hiệp Mỹ","Xã Long Sơn, Hiệp Mỹ Đông và Hiệp Mỹ Tây",35,82,102,"TV",0],
+["Xã Trà Cú","Thị trấn Trà Cú, xã Ngãi Xuyên và xã Thanh Sơn",32,83,96,"TV",0],
+["Xã Đại An","Xã Tân Hiệp, An Quảng Hữu và xã Định An",43,89,104,"TV",0],
+["Xã Lưu Nghiệp Anh","An Quảng Hữu và xã Lưu Nghiệp Anh",38,87,94,"TV",0],
+["Xã Hàm Giang","Xã Hàm Tân, Kim Sơn và xã Hàm Giang",44,87,102,"TV",0],
+["Xã Long Hiệp","Xã Ngọc Biên, Tân Hiệp và Long Hiệp",29,80,99,"TV",0],
+["Xã Tập Sơn","Xã Tân Sơn, Phước Hưng và Tập Sơn",26,78,91,"TV",0],
+["Xã Long Thành","Thị trấn Long Thành và xã Long Khánh",57,107,30,"TV",1],
+["Xã Đôn Châu","Xã Đôn Xuân và xã Đôn Châu",54,87,106,"TV",0],
+["Xã Ngũ Lạc","Xã Thạnh Hòa Sơn và xã Ngũ Lạc",42,91,111,"TV",0],
+["Xã Phú Túc","Thị trấn Châu Thành (huyện Châu Thành, tỉnh Bến Tre) và các xã Tân Thạch, Tường Đa, Phú Túc",54,20,105,"BT",0],
+["Xã Giao Long","Xã An Phước (huyện Châu Thành), Quới Sơn và Giao Long",58,15,97,"BT",0],
+["Xã Tiên Thủy","Thị trấn Tiên Thủy, xã Thạnh Trị và xã Quới Thành",58,21,101,"BT",0],
+["Xã Tân Phú","Xã Tân Phú (huyện Châu Thành), Tiên Long và Phú Đức",62,25,43,"BT",0],
+["Xã Phú Phụng","Xã Sơn Định, Vĩnh Bình và Phú Phụng",70,45,22,"BT",0],
+["Xã Chợ Lách","Xã Long Thới (huyện Chợ Lách), xã Hòa Nghĩa và thị trấn Chợ Lách",60,36,32,"BT",0],
+["Xã Vĩnh Thành","Xã Phú Sơn, Tân Thiềng và Vĩnh Thành",47,24,46,"BT",0],
+["Xã Hưng Khánh Trung","Xã Hưng Khánh Trung B, Hưng Khánh Trung A và xã Khánh Trung",46,28,50,"BT",0],
+["Xã Phước Mỹ Trung","Xã Phước Mỹ Trung và các xã Phú Mỹ, Thạnh Ngãi, Tân Phú Tây",42,20,54,"BT",0],
+["Xã Tân Thành Bình","Xã Tân Bình (huyện Mỏ Cày Bắc), Thành An, Hòa Lộc và Tân Thành Bình",39,16,104,"BT",0],
+["Xã Nhuận Phú Tân","Xã Khánh Thạnh Tân, Tân Thanh Tây và Nhuận Phú Tân",37,27,55,"BT",0],
+["Xã Đồng Khởi","Xã Định Thủy, Phước Hiệp và Bình Khánh",35,25,78,"BT",0],
+["Xã Mỏ Cày","Thị trấn Mỏ Cày và các xã An Thạnh (huyện Mỏ Cày Nam), Tân Hội, Đa Phước Hội",30,22,74,"BT",0],
+["Xã Thành Thới","Xã An Thới, Thành Thới A và Thành Thới B",23,30,66,"BT",0],
+["Xã An Định","Xã Tân Trung, Minh Đức và An Định",31,33,74,"BT",0],
+["Xã Hương Mỹ","Xã Ngãi Đăng, Cẩm Sơn và Hương Mỹ",60,33,75,"BT",0],
+["Xã Đại Điền","Xã Phú Khánh, Tân Phong, Thới Lai và Đại Điền",45,47,88,"BT",0],
+["Xã Quới Điền","Xã Hòa Lợi (huyện Thạnh Phú), Mỹ An và Quới Điền",45,47,88,"BT",0],
+["Xã Thạnh Phú","Xã Thạnh Phú và các xã An Thạnh (huyện Thạnh Phú), Bình Thạnh, Mỹ An",34,52,54,"BT",0],
+["Xã An Qui","Xã An Thuận, An Nhơn và An Qui",61,63,102,"BT",0],
+["Xã Thạnh Hải","Xã An Điền và xã Thạnh Hải",72,74,116,"BT",0],
+["Xã Thạnh Phong","Xã Giao Thạnh và xã Thạnh Phong",74,76,118,"BT",0],
+["Xã Tân Thủy","Thị trấn Tiệm Tôm, xã An Hòa Tây và xã Tân Thủy",87,43,139,"BT",0],
+["Xã Bảo Thạnh","Xã Bảo Thuận và xã Bảo Thạnh",89,53,136,"BT",0],
+["Xã Ba Tri","Thị trấn Ba Tri và các xã Vĩnh Hòa (huyện Ba Tri), An Đức, Vĩnh An, An Bình Tây",82,38,133,"BT",0],
+["Xã Tân Xuân","Xã Phú Lễ, Phước Ngãi và Tân Xuân",82,44,129,"BT",0],
+["Xã Mỹ Chánh Hòa","Xã Mỹ Hòa và xã Mỹ Chánh (huyện Ba Tri), xã Mỹ Nhơn",76,45,123,"BT",0],
+["Xã An Ngãi Trung","Xã Mỹ Thạnh (huyện Ba Tri), An Phú Trung và An Ngãi Trung",74,36,125,"BT",0],
+["Xã An Hiệp","Xã Tân Hưng, An Ngãi Tây và An Hiệp",82,35,96,"BT",0],
+["Xã Hưng Nhượng","Xã Tân Thanh, Hưng Lễ và Hưng Nhượng",70,25,122,"BT",0],
+["Xã Giồng Trôm","Thị trấn Giồng Trôm, xã Bình Hòa và xã Bình Thành",69,18,117,"BT",0],
+["Xã Tân Hào","Xã Tân Lợi Thạnh, Thạnh Phú Đông và Tân Hào",66,23,117,"BT",0],
+["Xã Phước Long","Xã Long Mỹ (huyện Giồng Trôm), Hưng Phong và Phước Long",60,16,111,"BT",0],
+["Xã Lương Phú","Xã Mỹ Thạnh (huyện Giồng Trôm), Thuận Điền và Lương Phú",62,10,113,"BT",0],
+["Xã Châu Hoà","Xã Châu Bình, Luông Quới và Châu Hoà",65,22,110,"BT",0],
+["Xã Lương Hoà","Xã Lương Hoà (huyện Giồng Trôm) và xã Phong Nẫm",57,15,107,"BT",0],
+["Xã Thới Thuận","Xã Thừa Đức và xã Thới Thuận",103,72,143,"BT",0],
+["Xã Thạnh Phước","Xã Đại Hoà Lộc và xã Thạnh Phước",97,60,137,"BT",0],
+["Xã Bình Đại","Thị trấn Bình Đại, xã Bình Thới và xã Bình Thắng",93,50,133,"BT",0],
+["Xã Thạnh Trị","Xã Định Trung, Phú Long và Thới Trị",87,45,127,"BT",0],
+["Xã Lộc Thuận","Xã Vang Quới Đông, Vang Quới Tây và Lộc Thuận",77,42,117,"BT",0],
+["Xã Châu Hưng","Xã Long Hòa (huyện Bình Đại), Thới Lai và Châu Hưng",68,30,108,"BT",0],
+["Xã Phú Thuận","Xã Long Định, Tam Hiệp và Phú Thuận",66,31,106,"BT",0],
+["Phường Thanh Đức","Phường 5 (thành phố Vĩnh Long) và xã Thanh Đức",65,100,16,"VL",0],
+["Phường Long Châu","Phường 1 và Phường 9 (thành phố Vĩnh Long), phường Trường An",68,90,12,"VL",0],
+["Phường Phước Hậu","Phường 3 và Phường 4 (thành phố Vĩnh Long)",66,98,8,"VL",0],
+["Phường Tân Hạnh","Phường 8(thành phố Vĩnh Long) và xã Tân Hạnh",72,94,0,"VL",0],
+["Phường Tân Ngãi","Phường Tân Hòa, Tân Hội và Tân Ngãi",71,87,11,"VL",0],
+["Phường Bình Minh","Phường Thành Phước, phường Cái Vồn",72,111,28,"VL",0],
+["Phường Cái Vồn","Xã Mỹ Hòa (thị xã Bình Minh), phần còn lại của xã Ngãi Tứ và phần còn lại của phường Thành Phước, phường Cái Vồn",72,111,28,"VL",0],
+["Phường Đông Thành","Phường Đông Thuận và các xã Đông Bình, Đông Thành",64,121,34,"VL",0],
+["Phường Trà Vinh","Phường 1, Phường 3 và Phường 9 (thành phố Trà Vinh)",0,52,72,"TV",0],
+["Phường Long Đức","Phường 4 (thành phố Trà Vinh) và xã Long Đức",7,45,68,"TV",0],
+["Phường Nguyệt Hóa","Phường 7 và Phường 8 (thành phố Trà Vinh), xã Nguyệt Hóa",7,49,68,"TV",0],
+["Phường Hòa Thuận","Phường 5 (thành phố Trà Vinh) và xã Hòa Thuận",4,53,76,"TV",0],
+["Phường Duyên Hải","Phường 1 (thị xã Duyên Hải), xã Long Toàn và xã Dân Thành",50,97,120,"TV",0],
+["Phường Trường Long Hòa","Phường 2 (thị xã Duyên Hải) và xã Trường Long Hòa",50,98,118,"TV",0],
+["Phường An Hội","Phường An Hội và các xã Mỹ Thạnh An, Phú Nhuận, Sơn Phú",52,0,94,"BT",0],
+["Phường Phú Khương","Phường 8(thành phố Bến Tre), phường Phú Khương, xã Phú Hưng và xã Nhơn Thạnh",49,7,97,"BT",0],
+["Phường Bến Tre","Phường 7 và xã Bình Phú (thành phố Bến Tre), xã Thanh Tân",45,6,70,"BT",0],
+["Phường Sơn Đông","Phường 6, xã Sơn Đông và xã Tam Phước",50,11,94,"BT",0],
+["Phường Phú Tân","Phường Phú Tân, xã Hữu Định và xã Phước Thạnh",44,7,95,"BT",0],
+["Xã Long Hòa (huyện Châu Thành)","",34,80,102,"TV",1],
+["Xã Đông Hải","",68,111,131,"TV",1],
+["Xã Long Vĩnh","",76,125,145,"TV",1],
+["Xã Hòa Minh","",19,65,87,"TV",1]
+];
+const CHECK={"Xã Tân Hòa":2,"Xã Long Thành":2,"Xã Thạnh Phú":2,"Xã Tân Phú":2,"Xã Hương Mỹ":0};
+const OFF=["Phường Trà Vinh","Phường An Hội","Phường Tân Hạnh"],OFFN=["Trung tâm\n(Khu vực 1)","Trung tâm\n(Phường An Hội)","Trung tâm\n(Phường Tân Hạnh)"],PROV={VL:"Vĩnh Long cũ",TV:"Trà Vinh cũ",BT:"Bến Tre cũ"};
+const VEH=["xe máy","ô tô cá nhân","xe cơ quan","đi chung xe","tàu, xe khách","máy bay","thuê xe"];
+const RATES=[["lit","Lít xăng/km"],["day","Phụ cấp đi trong ngày"],["night","Phụ cấp/ngày khi nghỉ lại"],["sea","Phụ cấp/ngày biển, đảo"]];
+const INFO=[["name","Họ và tên",3],["dept","Bộ phận",3],["gdd","Số giấy đi đường",3],["gdate","Ngày giấy đi đường",3,"date"],["adv","Đã tạm ứng (đồng)",3,"money"],["maker","Người lập",3],["acc","Kế toán trưởng",3],["boss","Thủ trưởng đơn vị",3],["unit","Đơn vị",6],["code","Mã đơn vị có quan hệ với ngân sách",6]];
+const trip=()=>({d1:"",d2:"",from:0,to:"",km:0,rt:true,veh:"xe máy",kind:"auto",own:0,ticket:0,rent:0,room:0,note:""});
+const START={info:{name:"Thạch Lâm Vũ",dept:"Phòng Chuyển đổi số",gdd:"1026",gdate:"2026-11-09",adv:0,maker:"Thạch Lâm Vũ",acc:"Mai Hoàng Mỹ Vân",boss:"Tô Quốc Huy",unit:"Trung tâm Kỹ thuật và Chuyển đổi số",code:"1163212"},rates:{lit:.1,day:100000,night:300000,sea:400000},prices:[{from:"2026-11-10",price:21570}],
+trips:[{...trip(),d1:"2026-11-10",d2:"2026-11-10",to:KM[0][0],km:64,note:"Đi theo công văn số 11114/SNN&MT-CĐS ngày 09/11/2026 về việc lập Đề án “Chuyển đổi số ngành Nông nghiệp và Môi trường tỉnh Vĩnh Long đến năm 2030, định hướng đến năm 2050”"}]};
+const $=i=>document.getElementById(i),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt()+";");
+const vn=n=>Math.round(n||0).toLocaleString("de-DE"),dec=n=>String(n).replace(".",","),num=s=>+String(s).replace(/\D/g,"")||0,fnum=s=>{const n=parseFloat(String(s).replace(",","."));return n>0?n:0};
+const dmy=s=>s?s.split("-").reverse().join("/"):"",day=s=>{const[a,b,c]=s.split("-");return Date.UTC(a,b-1,c)/864e5};
+const flat=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d");
+const IDX=KM.map(r=>[flat(r[0]),flat(r[1])]);
+let S=structuredClone(START),old=null,tm;
+try{const j=JSON.parse(localStorage.getItem("ctp1"));if(j?.trips)S=j}catch{}
+
+const words=n=>{
+  n=Math.round(n);if(!n)return"Không đồng";
+  const D="không một hai ba bốn năm sáu bảy tám chín".split(" "),U=["","nghìn","triệu","tỷ"],g=[];
+  for(let x=n;x;x=Math.floor(x/1000))g.push(x%1000);
+  const out=[];
+  for(let i=g.length-1;i>=0;i--){const v=g[i];if(!v)continue;const a=Math.floor(v/100),b=Math.floor(v%100/10),c=v%10,full=i<g.length-1,w=[];
+    if(a||full)w.push(D[a],"trăm");
+    if(b>1)w.push(D[b],"mươi");else if(b)w.push("mười");else if(c&&w.length)w.push("lẻ");
+    if(c)w.push(c==1&&b>1?"mốt":c==5&&b?"lăm":D[c]);
+    if(U[i])w.push(U[i]);out.push(w.join(" "))}
+  const s=out.join(" ")+" đồng";return s[0].toUpperCase()+s.slice(1)};
+const calc=t=>{
+  const R=S.rates,bad=t.d1&&t.d2&&t.d2<t.d1,days=t.d1&&!bad?day(t.d2||t.d1)-day(t.d1)+1:0,own=/xe máy|cá nhân/.test(t.veh);
+  const p=S.prices.filter(p=>p.from&&p.price&&p.from<=t.d1).sort((a,b)=>a.from<b.from?1:-1)[0],km=Math.round((t.km||0)*(t.rt?2:1)*10)/10;
+  const price=p?.price||0,fuel=own?Math.round(km*R.lit*price):0;
+  const rate={auto:days>1?R.night:R.day,sea:R.sea,none:0,own:t.own}[t.kind],allow=rate*days,nights=Math.max(0,days-1),room=t.room*nights,warn=[];
+  if(bad)warn.push("Ngày về đang trước ngày đi.");
+  if(!t.d1)warn.push("Chọn ngày đi để tính phụ cấp và giá xăng.");
+  else if(own&&!p)warn.push("Chưa có đợt giá xăng nào áp dụng cho ngày "+dmy(t.d1)+". Thêm đợt giá ở bên dưới.");
+  if(own&&t.to&&!t.km)warn.push("Chưa có số km cho tuyến này, hãy nhập tay.");
+  const r=KM.find(r=>r[0]==t.to);
+  if(CHECK[t.to]===t.from&&r&&t.km==r[2+t.from])warn.push("Số km này trong file gốc lệch nhiều so với các xã lân cận, nên kiểm tra lại.");
+  if(r?.[6]&&t.kind=="auto")warn.push("Đây là xã đảo. Nếu được hưởng mức biển, đảo, hãy đổi mục Phụ cấp.");
+  return{own,km,price,fuel,days,rate,allow,nights,room,warn,ve:fuel+t.ticket,sum:fuel+t.ticket+t.rent+allow+room,
+    text:[fuel?`${dec(km)}km x ${dec(R.lit)} lít x ${vn(price)} đồng = ${vn(fuel)} đồng`:"",t.ticket?"Tiền vé: "+vn(t.ticket)+" đồng":""].filter(Boolean).join("\n")}};
+const all=()=>{const c=S.trips.map(calc),f=k=>c.reduce((a,x)=>a+x[k],0);return{c,ve:f("ve"),allow:f("allow"),room:f("room"),rent:S.trips.reduce((a,t)=>a+t.rent,0),sum:f("sum")}};
+const dates=t=>dmy(t.d1)+(t.d2>t.d1?"\n- "+dmy(t.d2):"");
+const head=()=>{const I=S.info,[y,m,d]=(I.gdate||"--").split("-");return{unit:`Đơn vị: ${I.unit}\nMã đơn vị có quan hệ với ngân sách: ${I.code}`,who:`Họ và tên: ${I.name}, Bộ phận: ${I.dept}`,gdd:`Giấy đi đường số: ${I.gdd||"......"}/GĐĐ-TTKTCĐS, ngày ${d||"...."} tháng ${m||"...."} năm ${y||"........"}`,y:y||(S.trips[0]?.d1||"").slice(0,4)||"........"}};
+const advText=s=>{const a=S.info.adv,x=s-a;return a?`Đã tạm ứng: ${vn(a)} đồng. ${x>=0?"Còn được nhận":"Phải hoàn lại"}: ${vn(Math.abs(x))} đồng`:""};
+const COLS=["Nơi đi","Nơi đến","Ngày/ tháng","Phương tiện","Tiền vé (tàu xe, máy bay,...)","Tiền thuê phương tiện đi lại","Tiền phụ cấp lưu trú","Tiền phòng nghỉ","Cộng","Ghi chú"];
+
+const money=n=>n?vn(n):"";
+const refresh=()=>{
+  const A=all(),h=head(),I=S.info;
+  $("total").textContent=vn(A.sum)+" đ";$("adv").textContent=advText(A.sum);
+  S.trips.forEach((t,i)=>{const c=A.c[i],o=$("o"+i);if(!o)return;
+    o.innerHTML=`<div class="calc">${c.own?`<span>Xăng ${dec(c.km)} km × ${dec(S.rates.lit)} lít × ${vn(c.price)} = ${vn(c.fuel)}</span>`:""}<span>Phụ cấp ${c.days} ngày × ${vn(c.rate)} = ${vn(c.allow)}</span>${c.nights?`<span>Phòng ${c.nights} đêm = ${vn(c.room)}</span>`:""}<strong>${vn(c.sum)} đ</strong></div>`+c.warn.map(w=>`<p class="warn">${esc(w)}</p>`).join("")});
+  $("paper").innerHTML=`<div style="display:flex;justify-content:space-between"><p>${esc(h.unit)}</p><p style="text-align:right"><b>BM04_QT17\nMẫu số C17-HD</b></p></div><p class="c" style="font-size:19px;margin-top:10px"><b>BẢNG KÊ THANH TOÁN CÔNG TÁC PHÍ</b></p><p class="c"><b>${esc(h.who)}</b></p><p class="c">${esc(h.gdd)}</p>
+<table><thead><tr>${COLS.map(c=>`<th>${c}</th>`).join("")}</tr></thead><tbody>${S.trips.map((t,i)=>{const c=A.c[i],n=t.rt?2:1,td=x=>`<td rowspan="${n}">${esc(x)}</td>`,a=OFFN[t.from];
+  return`<tr><td>${esc(a)}</td><td>${esc(t.to)}</td>${[dates(t),t.veh,c.text,money(t.rent),money(c.allow),money(c.room),vn(c.sum),t.note].map(td).join("")}</tr>${t.rt?`<tr><td>${esc(t.to)}</td><td>${esc(a)}</td></tr>`:""}`}).join("")}
+<tr><th>Tổng</th><td></td><td></td><td></td>${[A.ve,A.rent,A.allow,A.room,A.sum].map(x=>`<th>${vn(x)}</th>`).join("")}<td></td></tr></tbody></table>
+${I.adv?`<p>${esc(advText(A.sum))}</p>`:""}<p><i>Tổng số tiền (viết bằng chữ): ${words(A.sum)}</i></p><p>(Kèm theo &nbsp; &nbsp; chứng từ gốc: &nbsp; &nbsp; Giấy đi đường, &nbsp; &nbsp; Phiếu đề nghị)</p>
+<div class="sig">${SIG(h.y).map(([d,r,n])=>`<div><i>${d}</i><p><b style="margin:0">${r}</b>(Ký, ghi rõ họ tên)</p><b>${esc(n)}</b></div>`).join("")}</div>`;
+  try{localStorage.setItem("ctp1",JSON.stringify(S))}catch{}
+  window.claude?.hot?.snapshot?.(()=>S)};
+const SIG=y=>[[`Ngày .... tháng .... năm ${y}`,"Người lập",S.info.maker],[`Ngày .... tháng .... năm ${y}`,"Kế toán trưởng",S.info.acc],[`Vĩnh Long, ngày .... tháng .... năm ${y}`,"Thủ trưởng đơn vị",S.info.boss]];
+
+const F=(id,path,l,v,type="text",cls="")=>`<label class="${cls}" for="${id}">${l}<input id="${id}" data-p="${path}" data-t="${type}" type="${type=="date"?"date":"text"}" ${type=="money"?'inputmode="numeric"':type=="dec"?'inputmode="decimal"':""} autocomplete="off" value="${esc(type=="money"?money(v):type=="dec"?(v?dec(v):""):v)}"></label>`;
+const Sel=(id,path,l,v,o)=>`<label for="${id}">${l}<select id="${id}" data-p="${path}" data-t="sel">${o.map(([a,b])=>`<option value="${esc(a)}"${String(a)==String(v)?" selected":""}>${esc(b)}</option>`).join("")}</select></label>`;
+const draw=()=>{
+  $("trips").innerHTML=S.trips.map((t,i)=>{const p=`trips.${i}.`,f=(k,l,y,c)=>F("t"+i+k,p+k,l,t[k],y,c);return`<div class="card"><div class="g">
+${f("d1","Ngày đi","date")}${f("d2","Ngày về","date")}${Sel("t"+i+"from",p+"from","Nơi đi: Trung tâm tại",t.from,OFF.map((x,j)=>[j,x]))}${Sel("t"+i+"rt",p+"rt","Lượt",t.rt,[[true,"Đi và về"],[false,"Một lượt"]])}
+<div class="cb w6"><label for="t${i}to">Nơi đến (gõ tên mới hoặc tên cũ, không cần dấu)<input id="t${i}to" data-c="${i}" role="combobox" aria-expanded="false" aria-controls="l${i}" autocomplete="off" value="${esc(t.to)}"></label><ul id="l${i}" role="listbox" hidden></ul></div>
+${f("km","Số km một lượt","dec")}${Sel("t"+i+"veh",p+"veh","Phương tiện",t.veh,VEH.map(x=>[x,x]))}
+${Sel("t"+i+"kind",p+"kind","Phụ cấp",t.kind,[["auto","Tự động theo số ngày"],["sea","Biển, đảo"],["own","Mức khác"],["none","Không có"]])}${t.kind=="own"?f("own","Mức phụ cấp/ngày","money"):""}${f("room","Tiền phòng/đêm","money")}${f("ticket","Tiền vé","money")}${f("rent","Tiền thuê xe","money")}
+${f("note","Ghi chú (công văn, nội dung công tác)","text","w12")}</div><div id="o${i}"></div><div style="display:flex;gap:10px;margin-top:12px"><button data-a="dup" data-i="${i}">Nhân bản</button><button data-a="del" data-i="${i}">Xóa chuyến</button></div></div>`}).join("")||'<p class="card">Chưa có chuyến đi nào.</p>';
+  $("prices").innerHTML=S.prices.map((p,i)=>`<div class="pr">${F("p"+i+"f",`prices.${i}.from`,"Áp dụng từ ngày",p.from,"date")}${F("p"+i+"p",`prices.${i}.price`,"Giá (đồng/lít)",p.price,"money")}<button data-a="delp" data-i="${i}" aria-label="Xóa đợt giá ${i+1}">Xóa</button></div>`).join("");
+  $("rates").innerHTML=RATES.map(([k,l])=>F("r"+k,"rates."+k,l,S.rates[k],k=="lit"?"dec":"money","w6")).join("");
+  $("info").innerHTML=INFO.map(([k,l,w,t])=>F("i"+k,"info."+k,l,S.info[k],t||"text",w==6?"w6":"")).join("");
+  refresh()};
+
+const setKm=t=>{const r=KM.find(r=>r[0]==t.to);if(r)t.km=r[2+t.from]||0;return!!r};
+const put=e=>{const{p,t:ty}=e.dataset,k=p.split("."),last=k.pop(),o=k.reduce((a,x)=>a[x],S);let v=e.value;
+  if(ty=="money")v=num(v);if(ty=="dec")v=fnum(v);if(last=="from"&&ty=="sel")v=+v;if(last=="rt")v=v=="true";
+  const was=o[last];o[last]=v;
+  if(last=="d1"&&(!o.d2||o.d2==was||o.d2<v)){o.d2=v;$(e.id.replace("d1","d2")).value=v}
+  if(last=="from"&&ty=="sel"&&setKm(o))$(e.id.replace("from","km")).value=o.km?dec(o.km):"";
+  if(last=="kind"){draw();$(e.id).focus();return}
+  refresh()};
+const find=q=>{const w=flat(q).trim();const s=IDX.map(([a,b],i)=>[i,!w?1:a==w?4:a.includes(w)?3:b.includes(w)?2:0]).filter(x=>x[1]);return s.sort((x,y)=>y[1]-x[1]||x[0]-y[0]).map(x=>x[0])};
+let act=0,hits=[];
+const list=(inp,q)=>{const i=inp.dataset.c,u=$("l"+i),t=S.trips[i];hits=find(q);act=0;u.hidden=false;inp.setAttribute("aria-expanded","true");
+  u.innerHTML=hits.map((h,j)=>{const r=KM[h],k=r[2+t.from];return`<li role="option" id="l${i}-${j}" data-h="${h}" aria-selected="${j==0}">${esc(r[0])}${r[6]?" (xã đảo)":""}, ${k==null?"chưa có số km":k+" km"}<small>${esc([PROV[r[5]],r[1]].filter(Boolean).join(": "))}</small></li>`}).join("")||"<li>Không có trong bảng khoảng cách. Giữ tên này và nhập số km bằng tay.</li>";u.scrollTop=0};
+const close=inp=>{$("l"+inp.dataset.c).hidden=true;inp.setAttribute("aria-expanded","false")};
+const pick=(inp,h)=>{const i=inp.dataset.c,t=S.trips[i];t.to=KM[h][0];setKm(t);inp.value=t.to;$("t"+i+"km").value=t.km?dec(t.km):"";close(inp);refresh()};
+const toast=m=>{$("toast").firstChild.textContent=m;$("toast").hidden=false;clearTimeout(tm);tm=setTimeout(()=>$("toast").hidden=true,9000)};
+const change=(m,f)=>{old=structuredClone(S);f();draw();toast(m)};
+
+addEventListener("input",e=>{const x=e.target;if(x.dataset.c){S.trips[x.dataset.c].to=x.value;list(x,x.value);refresh()}else if(x.dataset.p&&x.dataset.t!="sel")put(x)});
+addEventListener("change",e=>{const x=e.target;if(x.dataset.t=="sel")put(x);if(x.dataset.t=="money")x.value=money(num(x.value))});
+addEventListener("focusin",e=>{if(e.target.dataset.c){e.target.select();list(e.target,"")}});
+addEventListener("focusout",e=>{if(e.target.dataset.c)close(e.target)});
+addEventListener("mousedown",e=>{const l=e.target.closest?.(".cb li");if(l){e.preventDefault();if(l.dataset.h)pick(l.closest(".cb").querySelector("input"),l.dataset.h)}});
+addEventListener("keydown",e=>{const x=e.target;if(!x.dataset?.c)return;const u=$("l"+x.dataset.c);
+  if(/Arrow(Up|Down)/.test(e.key)){e.preventDefault();if(u.hidden)return list(x,"");if(!hits.length)return;u.children[act].setAttribute("aria-selected",false);act=(act+(e.key=="ArrowDown"?1:-1)+hits.length)%hits.length;const l=u.children[act];l.setAttribute("aria-selected",true);x.setAttribute("aria-activedescendant",l.id);l.scrollIntoView({block:"nearest"})}
+  if(e.key=="Enter"&&!u.hidden&&hits.length){e.preventDefault();pick(x,hits[act])}if(e.key=="Escape")close(x)});
+addEventListener("click",e=>{const b=e.target.closest?.("[data-a]");if(!b)return;const i=+b.dataset.i;
+  if(b.dataset.a=="del")change("Đã xóa chuyến đi.",()=>S.trips.splice(i,1));
+  if(b.dataset.a=="delp")change("Đã xóa đợt giá.",()=>S.prices.splice(i,1));
+  if(b.dataset.a=="dup"){S.trips.splice(i+1,0,structuredClone(S.trips[i]));draw();$("t"+(i+1)+"d1").focus()}});
+$("add").onclick=()=>{S.trips.push(trip());draw();$("t"+(S.trips.length-1)+"d1").focus()};
+$("addp").onclick=()=>{S.prices.push({from:"",price:0});draw();$("p"+(S.prices.length-1)+"f").focus()};
+$("new").onclick=()=>change("Đã tạo bảng kê mới, giữ giá xăng và định mức.",()=>{S.trips=[trip()];Object.assign(S.info,{gdd:"",gdate:"",adv:0})});
+$("undo").onclick=()=>{if(old)S=old;old=null;draw();$("toast").hidden=true};
+
+const lib=()=>window.ExcelJS?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js";s.onload=ok;s.onerror=no;document.head.append(s)});
+const book=async()=>{
+  const A=all(),h=head(),wb=new ExcelJS.Workbook(),w=wb.addWorksheet("Bảng kê",{pageSetup:{paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:S.trips.length>3?0:1,horizontalCentered:true,margins:{left:.3,right:.3,top:.4,bottom:.4,header:.2,footer:.2}}});
+  [15,17,13.5,10,23,12,12,12,12,27].forEach((x,i)=>w.getColumn(i+1).width=x);
+  const c=(a,v,o={})=>{const[s,e]=a.split(":");if(e)w.mergeCells(a);const x=w.getCell(s);x.value=v;x.font={name:"Times New Roman",size:o.z||12,bold:!!o.b,italic:!!o.i};x.alignment={horizontal:o.h||"center",vertical:"middle",wrapText:true};if(o.n)x.numFmt="#,##0"},H=(r,x)=>w.getRow(r).height=x;
+  c("J1","BM04_QT17",{z:10,b:1,h:"right"});c("A2:E2",h.unit,{z:10,h:"left"});c("I2:J2","Mẫu số C17-HD",{z:10,b:1,h:"right"});H(2,28.5);
+  c("A4:J4","BẢNG KÊ THANH TOÁN CÔNG TÁC PHÍ",{z:14,b:1});H(4,28.5);c("A5:J5",h.who,{b:1});c("A6:J6",h.gdd);
+  COLS.forEach((x,i)=>c("ABCDEFGHIJ"[i]+8,x,{b:1}));H(8,50.4);
+  let r=9;const first=r;
+  S.trips.forEach((t,i)=>{const k=A.c[i],e=t.rt?r+1:r,m=q=>e>r?`${q}${r}:${q}${e}`:q+r,a=OFFN[t.from];
+    c("A"+r,a);c("B"+r,t.to);if(t.rt){c("A"+e,t.to);c("B"+e,a)}
+    [["C",dates(t)],["D",t.veh],["E",k.text]].forEach(([q,v])=>c(m(q),v));
+    [["F",t.rent],["G",k.allow],["H",k.room]].forEach(([q,v])=>c(m(q),v||null,{n:1}));
+    c(m("I"),{formula:`${k.ve}+SUM(F${r}:H${r})`,result:k.sum},{n:1});c(m("J"),t.note);
+    const tall=Math.max(t.rt?100:72,Math.ceil(t.note.length/23)*16+8);for(let q=r;q<=e;q++)H(q,t.rt?tall/2:tall);r=e+1});
+  const T=r;c("A"+T,"Tổng",{b:1});c("E"+T,A.ve,{b:1,n:1,h:"right"});
+  if(T>first)[["F",A.rent],["G",A.allow],["H",A.room]].forEach(([q,v])=>c(q+T,{formula:`SUM(${q}${first}:${q}${T-1})`,result:v},{b:1,n:1,h:"right"}));
+  c("I"+T,{formula:`SUM(E${T}:H${T})`,result:A.sum},{b:1,n:1,h:"right"});H(T,20.4);
+  for(let q=8;q<=T;q++)for(let j=1;j<=10;j++)w.getCell(q,j).border=Object.fromEntries(["top","left","bottom","right"].map(s=>[s,{style:"thin"}]));
+  r=T+1;if(S.info.adv)c(`A${r}:J${r}`,advText(A.sum),{h:"left"});r++;
+  c(`A${r}:J${r}`,"Tổng số tiền (viết bằng chữ): "+words(A.sum),{i:1,h:"left"});r++;
+  c(`A${r}:J${r}`,"(Kèm theo      chứng từ gốc:      Giấy đi đường,      Phiếu đề nghị)",{z:11,h:"left"});r++;
+  SIG(h.y).forEach(([d,q,n],i)=>{const[a,b]=["AD","EG","HJ"][i];c(`${a}${r}:${b}${r}`,d,{i:1});c(`${a}${r+1}:${b}${r+1}`,q+"\n(Ký, ghi rõ họ tên)",{b:1});c(`${a}${r+7}:${b}${r+7}`,n,{z:13,b:1})});H(r+1,32);
+  c(`A${r+9}:E${r+9}`,`Ghi chú: ngày sửa (nếu có): ngày     tháng    năm ${h.y}`,{i:1,h:"left"});
+  return wb.xlsx.writeBuffer()};
+window.ctpBook=async()=>{await lib();return book()};
+$("xls").onclick=async()=>{const b=$("xls"),m=$("msg");b.disabled=true;m.textContent="Đang tạo file...";
+  try{const d=await window.claude?.use?.("downloads");if(!d){m.textContent="Không tải được file ở chế độ xem này. Hãy mở trang trên claude.ai khi đã đăng nhập.";return}
+    const data=await window.ctpBook(),f="bang_ke_ctp_"+(S.trips[0]?.d1||"moi").replace(/-/g,"")+"_"+(flat(S.info.name).replace(/[^a-z0-9]+/g,"_")||"ctp")+".xlsx";
+    await d.save({filename:f,data});m.textContent="Đã tạo file "+f+". Mở file để in và ký."}
+  catch(e){m.textContent=e?.code=="declined"?"Bạn đã hủy tải file.":"Chưa tải được file, hãy thử lại sau ít phút."}finally{b.disabled=false}};
+const go=d=>{if(d?.trips)S=d;draw()};
+draw();window.claude?.hot?.ready?.(go);
+}</script></body></html>
