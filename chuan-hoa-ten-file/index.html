@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<title>Chuẩn hóa tên file văn bản</title>
+<meta name="claude:search" content="Công cụ chuẩn hóa tên file văn bản hành chính Việt Nam và sinh YAML frontmatter cho Markdown. Nhập số hiệu, ngày ban hành, loại văn bản, trích yếu; trang xuất tên file không dấu và thẻ metadata để sao chép hoặc tải .md, kèm danh sách văn bản đã lưu. Dải vàng lớn hiển thị tên file theo từng thành phần. File name generator, document renamer, Obsidian frontmatter generator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#f3f3ef);--soft:light-dark(#55554f,#b4b4ac);--slab:light-dark(#d8d8d4,#2b2b29);--line:light-dark(#85857e,#77776f);--bad:light-dark(#a81200,#ff9c8c);--y:#ffe600;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:28px max(16px,calc((100vw - 1240px)/2),4vw)}
+h1{font-size:clamp(32px,4vw,42px);line-height:1.05;font-weight:500;margin:0 0 8px;letter-spacing:-.02em}
+h2{font-size:22px;line-height:1.2;font-weight:600;margin:0}
+p{margin:0;max-width:68ch}.soft{color:var(--soft);font-size:15px}
+.name{background:var(--y);color:#111;--ink:#111;--line:#111}
+#parts{display:flex;flex-wrap:wrap;gap:14px 0;font:600 clamp(19px,2.5vw,29px)/1.3 var(--mono);margin:0 0 20px}
+#parts div{display:flex;flex-direction:column;overflow-wrap:anywhere}
+#parts b{font-weight:600;border-bottom:3px solid #111;padding-bottom:4px}
+#parts .miss b{border-bottom-style:dashed;opacity:.65}
+#parts span{font:500 14px/1.4 "Hanken Grotesk",system-ui,sans-serif;padding-top:5px}
+#parts i{font-style:normal;padding:0 1px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,input,select,textarea{font:inherit;font-size:16px;color:var(--ink);min-height:44px;border-radius:0}
+button{background:none;border:1.5px solid var(--ink);padding:8px 16px;font-weight:600;cursor:pointer}
+button.main{background:var(--ink);color:var(--bg)}.name button.main{background:#111;color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.text{border:0;padding:8px 6px;text-decoration:underline;text-underline-offset:3px;font-weight:500}
+button:hover:not(:disabled){text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+main>section{padding-block:32px}
+#form{padding-left:max(16px,calc((100vw - 1240px)/2),4vw);padding-right:32px}
+#out{background:var(--slab);padding-right:max(16px,calc((100vw - 1240px)/2),4vw);padding-left:32px}
+#form{display:grid;gap:18px;align-content:start}
+label{display:grid;gap:5px;font-weight:600}
+input,select,textarea{width:100%;background:var(--bg);border:1.5px solid var(--line);padding:9px 12px;font-weight:400}
+textarea{min-height:96px;resize:vertical}
+.hint{font-weight:400;font-size:14px;color:var(--soft)}.hint.bad{color:var(--bad);font-weight:500}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+label.chk{display:flex;gap:10px;align-items:center;font-weight:400;min-height:44px}
+label.chk input{width:22px;height:22px;min-height:0;accent-color:var(--ink);flex:none}
+details{border-top:1.5px solid var(--line)}summary{cursor:pointer;font-weight:600;padding:11px 0;min-height:44px}
+details>div{display:grid;gap:18px;padding-bottom:8px}
+#out .row{margin:0 0 16px;justify-content:space-between}
+pre{margin:0 0 20px;font:15px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+#warn{margin:0;padding:14px 0 0;list-style:none;display:grid;gap:8px;border-top:1.5px solid var(--line);font-size:15px}
+#warn:empty{display:none}
+#bar{justify-content:space-between;margin-bottom:12px}#q{max-width:280px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px 10px 0;border-bottom:1px solid var(--line)}
+th{font-weight:600}td.f{font-family:var(--mono);font-size:14px;overflow-wrap:anywhere}td.n{white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 16px;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100vw - 32px)}
+#toast button{color:inherit}
+@media(max-width:680px){main{grid-template-columns:minmax(0,1fr)}#form,#out{padding-inline:max(16px,4vw)}
+table,tbody,tr,td{display:block}thead{display:none}tr{padding:12px 0;border-bottom:1px solid var(--line)}td{border:0;padding:2px 0}#q{max-width:none}}
+@media(max-width:420px){.two{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header class="band">
+<h1>Chuẩn hóa tên file văn bản</h1>
+<p>Nhập bốn thông tin của văn bản, lấy ngay tên file lưu trữ không dấu và thẻ YAML cho Markdown.</p>
+</header>
+<section class="band name" aria-label="Tên file">
+<div id="parts"></div>
+<div class="row"><button class="main" id="cpName">Sao chép tên file</button><button id="save">Lưu vào danh sách</button><span id="len"></span></div>
+</section>
+<main>
+<section id="form" aria-label="Thông tin văn bản">
+<div class="row"><span class="soft">Thử với mẫu:</span><span id="samples"></span><button class="text" id="clear">Nhập văn bản mới</button></div>
+<label for="so">Số hiệu<input id="so" autocomplete="off" spellcheck="false" placeholder="08/2022/NĐ-CP"></label>
+<div class="two">
+<label for="ngay">Ngày ban hành<input id="ngay" autocomplete="off" placeholder="ngày/tháng/năm"><span class="hint" id="hNgay"></span></label>
+<label for="loai">Loại văn bản<select id="loai"></select><span class="hint" id="hLoai"></span></label>
+</div>
+<label for="trich">Trích yếu<textarea id="trich" placeholder="Dán nguyên văn, có dấu"></textarea></label>
+<details id="d1"><summary>Quy tắc đặt tên</summary><div>
+<label for="mau">Thứ tự thành phần<select id="mau">
+<option value="ngay,loai,so,trich">Ngày_Loại_Số hiệu_Trích yếu</option>
+<option value="loai,so,ngay,trich">Loại_Số hiệu_Ngày_Trích yếu</option>
+<option value="so,ngay,trich">Số hiệu_Ngày_Trích yếu</option></select></label>
+<div class="two">
+<label for="kngay">Dạng ngày<select id="kngay"><option value="-">2022-01-10</option><option value="">20220110</option></select></label>
+<label for="kieu">Kiểu trích yếu<select id="kieu"><option value="kebab">quy-dinh-chi-tiet</option><option value="pascal">QuyDinhChiTiet</option></select></label>
+<label for="max">Độ dài tối đa<select id="max"><option>80</option><option selected>120</option><option>160</option><option>200</option></select></label>
+<label for="duoi">Đuôi tệp gốc<select id="duoi"><option>pdf</option><option>docx</option><option>doc</option><option>xlsx</option><option>md</option></select></label>
+</div>
+<label class="chk" for="vv"><input type="checkbox" id="vv" checked>Bỏ “V/v”, “Về việc” ở đầu trích yếu</label>
+</div></details>
+<details id="d2"><summary>Metadata bổ sung <span class="hint" id="nx"></span></summary><div>
+<label for="cq">Cơ quan ban hành<input id="cq" autocomplete="off"></label>
+<div class="two">
+<label for="hl">Ngày hiệu lực<input id="hl" autocomplete="off" placeholder="ngày/tháng/năm"><span class="hint" id="hHl"></span></label>
+<label for="tt">Tình trạng<select id="tt"><option value="">Không ghi</option><option>Còn hiệu lực</option><option>Hết hiệu lực một phần</option><option>Hết hiệu lực</option><option>Chưa có hiệu lực</option></select></label>
+</div>
+<label for="the">Thẻ, cách nhau bằng dấu phẩy<input id="the" autocomplete="off" placeholder="môi trường, giấy phép"></label>
+<label class="chk" for="than"><input type="checkbox" id="than" checked>Thêm tiêu đề và trích yếu dưới frontmatter</label>
+</div></details>
+</section>
+<section id="out" aria-label="YAML frontmatter">
+<div class="row"><h2>YAML frontmatter</h2><span class="row" style="margin:0"><button class="main" id="cpYaml">Sao chép</button><button id="dl" hidden>Tải .md</button></span></div>
+<pre id="yaml"></pre>
+<ul id="warn" aria-live="polite"></ul>
+</section>
+</main>
+<section class="band">
+<div class="row" id="bar"><h2>Danh sách đã lưu <span id="cnt"></span></h2>
+<div class="row"><input id="q" type="search" placeholder="Tìm số hiệu, trích yếu" aria-label="Tìm trong danh sách"><button id="cpAll">Sao chép bảng cho Excel</button></div></div>
+<p class="soft" id="empty"></p>
+<table id="tbl"><thead><tr><th>Tên file</th><th>Số hiệu</th><th>Ngày</th><th>Thao tác</th></tr></thead><tbody id="list"></tbody></table>
+<p class="soft" style="margin-top:14px">Danh sách chỉ nằm trong trình duyệt này. Hãy sao chép bảng ra Excel nếu cần giữ lâu dài.</p>
+</section>
+<div id="toast" role="status" hidden><span id="tmsg"></span><button class="text" id="undo">Hoàn tác</button></div>
+<script>
+{
+const $=i=>document.getElementById(i);
+// [tên loại, viết tắt chính thức có dấu, mã dùng trong tên file nếu khác bản bỏ dấu]
+const TYPES=[
+['Văn bản quy phạm pháp luật',[['Luật','','Luat'],['Pháp lệnh','PL'],['Nghị định','NĐ'],['Thông tư','TT'],['Thông tư liên tịch','TTLT'],['Quy chuẩn kỹ thuật','QCVN'],['Tiêu chuẩn quốc gia','TCVN']]],
+['Văn bản hành chính',[['Công văn','','CV'],['Quyết định','QĐ'],['Nghị quyết','NQ'],['Chỉ thị','CT'],['Quy chế','QC'],['Quy định','QyĐ'],['Thông cáo','TC'],['Thông báo','TB'],['Hướng dẫn','HD','HuongDan'],['Chương trình','CTr'],['Kế hoạch','KH'],['Phương án','PA'],['Đề án','ĐA','DeAn'],['Dự án','DA','DuAn'],['Báo cáo','BC'],['Biên bản','BB'],['Tờ trình','TTr'],['Hợp đồng','HĐ','HopDong'],['Công điện','CĐ'],['Bản ghi nhớ','BGN'],['Bản thỏa thuận','BTT'],['Giấy ủy quyền','GUQ'],['Giấy mời','GM'],['Giấy giới thiệu','GGT'],['Giấy nghỉ phép','GNP'],['Phiếu gửi','PG'],['Phiếu chuyển','PC'],['Phiếu báo','PB'],['Thư công','','ThuCong']]]];
+const ALL=TYPES.flatMap(g=>g[1]);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const clean=s=>s.normalize('NFC').replace(/[Ðð]/g,c=>c==='Ð'?'Đ':'đ').replace(/[\u2010-\u2015\u2212]/g,'-').replace(/[\u200b-\u200d\ufeff]/g,'').replace(/\s+/g,' ').trim();
+const bare=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').normalize('NFC');
+const slug=s=>bare(s).replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+const code=t=>t?t[2]||bare(t[1]):'';
+const pad=n=>String(n).padStart(2,'0');
+function date(s){
+  const n=s.match(/\d+/g);if(!n)return null;
+  let d,m,y;
+  if(n.length===1&&n[0].length===8)[d,m,y]=[n[0].slice(0,2),n[0].slice(2,4),n[0].slice(4)];
+  else if(n.length!==3)return null;
+  else [d,m,y]=n[0].length===4?[n[2],n[1],n[0]]:n;
+  if(y.length!==4)return null;
+  d=+d;m=+m;y=+y;const t=new Date(y,m-1,d);
+  return y>1900&&t.getMonth()===m-1&&t.getDate()===d?{y,m,d,iso:y+'-'+pad(m)+'-'+pad(d),t}:null;
+}
+function detect(so){
+  if(!so)return null;
+  const s=so.toUpperCase(),std=s.match(/^(QCVN|TCVN)/);
+  if(std)return ALL.find(t=>t[1]===std[1]);
+  const seg=so.split('/').slice(1).map(x=>x.trim()).filter(x=>!/^\d+$/.test(x)).pop();
+  if(!seg)return null;
+  if(/^QH\d*$/i.test(seg))return ALL[0];
+  if(/^UBTVQH/i.test(seg))return ALL[1];
+  const k=seg.split('-')[0].trim(),A=ALL.filter(t=>t[1]);
+  const hit=A.find(t=>t[1]===k)||A.find(t=>t[1].toUpperCase()===k.toUpperCase())||A.find(t=>bare(t[1]).toUpperCase()===bare(k).toUpperCase());
+  return hit||ALL.find(t=>t[0]==='Công văn');
+}
+function build(v){
+  const so=clean(v.so).replace(/^số\s*:?\s*/i,''),d=date(v.ngay),hl=date(v.hl),trich=clean(v.trich);
+  const auto=detect(so),type=v.loai?ALL.find(t=>t[0]===v.loai):auto;
+  const core=v.vv?trich.replace(/^(v\/v|về việc)\s*:?\s*/i,'')||trich:trich;
+  const p={ngay:d?d.iso.replace(/-/g,v.kngay):'',loai:code(type),so:slug(so),trich:''};
+  const order=v.mau.split(','),fixed=order.filter(k=>k!=='trich').map(k=>p[k]).join('_');
+  let words=slug(core).toLowerCase().split('-').filter(Boolean),all=words.length;
+  const join=()=>v.kieu==='pascal'?words.map(w=>w[0].toUpperCase()+w.slice(1)).join(''):words.join('-');
+  while(words.length>1&&fixed.length+1+join().length+1+v.duoi.length>+v.max)words.pop();
+  p.trich=join();
+  const base=order.map(k=>p[k]||'').filter(Boolean).join('_'),file=base+'.'+v.duoi;
+  const miss=[['so','số hiệu',p.so],['ngay','ngày ban hành',d],['loai','loại văn bản',type],['trich','trích yếu',p.trich]].filter(x=>!x[2]);
+  const y=s=>'"'+s.replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/[\x00-\x1f]/g,' ')+'"';
+  // Thẻ Obsidian không được chỉ gồm chữ số
+  const tags=[...new Set([type&&slug(type[0]).toLowerCase(),...v.the.split(',').map(t=>slug(clean(t)).toLowerCase())].filter(Boolean).map(t=>/^[\d-]+$/.test(t)?'the-'+t:t))];
+  const title=type?(/^(QCVN|TCVN)$/.test(type[1])?so:type[0]+' số '+so):so;
+  const L=['---'];
+  if(so)L.push('tieu_de: '+y(title),'so_hieu: '+y(so));
+  if(type)L.push('loai_van_ban: '+y(type[0]));
+  if(d)L.push('ngay_ban_hanh: '+d.iso,'nam: '+d.y);
+  if(trich)L.push('trich_yeu: '+y(trich));
+  if(clean(v.cq))L.push('co_quan_ban_hanh: '+y(clean(v.cq)));
+  if(hl)L.push('ngay_hieu_luc: '+hl.iso);
+  if(v.tt)L.push('tinh_trang: '+y(v.tt));
+  if(tags.length)L.push('tags:',...tags.map(t=>'  - '+t));
+  if(!miss.length)L.push('tep_goc: '+y(file));
+  L.push('---');
+  if(v.than&&so)L.push('','# '+title,'',...(trich?[trich.replace(/([\\`*_\[\]<>#])/g,'\\$1')]:[]));
+  const warn=[],yr=so.match(/\/(\d{4})\//);
+  if(d&&yr&&+yr[1]!==d.y)warn.push('Năm trong số hiệu ('+yr[1]+') khác năm ban hành ('+d.y+').');
+  if(d&&d.t>new Date())warn.push('Ngày ban hành đang ở tương lai.');
+  if(d&&hl&&hl.t<d.t)warn.push('Ngày hiệu lực sớm hơn ngày ban hành.');
+  if(v.loai&&auto&&auto!==type&&auto[1])warn.push('Số hiệu mang ký hiệu của '+auto[0]+', nhưng loại đang chọn là '+type[0]+'.');
+  if(type&&/^(HD|HĐ|ĐA|DA)$/.test(type[1]))warn.push('Bỏ dấu thì '+(/^H/.test(type[1])?'Hướng dẫn (HD) và Hợp đồng (HĐ)':'Đề án (ĐA) và Dự án (DA)')+' trùng ký hiệu, nên tên file dùng '+code(type)+'.');
+  if(words.length<all)warn.push('Trích yếu trong tên file được cắt còn '+words.length+'/'+all+' từ. YAML vẫn giữ nguyên văn.');
+  if(file.length>+v.max)warn.push('Tên file vẫn vượt '+v.max+' ký tự vì phần cố định quá dài.');
+  return{p,order,base,file,miss,yaml:L.join('\n')+'\n',warn,so,d,type,auto,trich};
+}
+const IDS=['so','ngay','loai','trich','mau','kngay','kieu','max','duoi','vv','cq','hl','tt','the','than'],DOC=['so','ngay','loai','trich','cq','hl','tt','the'];
+const SAMPLES=[
+['Nghị định',{so:'08/2022/NĐ-CP',ngay:'10/01/2022',trich:'Quy định chi tiết một số điều của Luật Bảo vệ môi trường'}],
+['Luật',{so:'72/2020/QH14',ngay:'17/11/2020',trich:'Bảo vệ môi trường'}],
+['Công văn (giả định)',{so:'1234/STNMT-BVMT',ngay:'15/03/2024',trich:'V/v hướng dẫn lập hồ sơ đề nghị cấp giấy phép môi trường'}]];
+const get=()=>Object.fromEntries(IDS.map(i=>[i,$(i).type==='checkbox'?$(i).checked:$(i).value]));
+const set=o=>{for(const i of IDS)if(o&&i in o){if($(i).type==='checkbox')$(i).checked=!!o[i];else $(i).value=o[i]}};
+const doc=o=>Object.fromEntries(DOC.map(i=>[i,o[i]||'']));
+const KEY='ten-file-van-ban-v1';
+let list=[],cur,tm;
+$('loai').innerHTML='<option value="">Tự nhận diện</option>'+TYPES.map(g=>`<optgroup label="${g[0]}">`+g[1].map(t=>`<option value="${t[0]}">${t[0]} (${code(t)})</option>`).join('')+'</optgroup>').join('');
+$('samples').innerHTML=SAMPLES.map((s,i)=>`<button class="text" data-s="${i}">${s[0]}</button>`).join('');
+const NAMES={ngay:'Ngày ban hành',loai:'Loại',so:'Số hiệu',trich:'Trích yếu'};
+function hint(id,raw,d){const h=$(id);h.textContent=raw.trim()&&!d?'Không đọc được ngày, hãy nhập dạng 10/01/2022':'';h.className='hint bad'}
+function render(){
+  const v=get();cur=build(v);const c=cur;
+  $('parts').innerHTML=c.order.map((k,i)=>`<div class="${c.p[k]?'':'miss'}"><b>${esc((i?'_':'')+(c.p[k]||'…')+(i===c.order.length-1?'.'+v.duoi:''))}</b><span>${NAMES[k]}</span></div>`).join('');
+  $('len').textContent=c.miss.length?'Còn thiếu '+c.miss.map(m=>m[1]).join(', '):c.file.length+'/'+v.max+' ký tự';
+  for(const b of['cpName','save','cpYaml','dl'])$(b).disabled=!!c.miss.length;
+  $('yaml').textContent=c.yaml;
+  hint('hNgay',v.ngay,c.d);hint('hHl',v.hl,date(v.hl));
+  $('hLoai').textContent=v.loai?'':c.auto?'Nhận diện: '+c.auto[0]:c.so?'Chưa rõ loại, hãy chọn':'';
+  const dup=list.some(x=>!c.miss.length&&x.file.toLowerCase()===c.file.toLowerCase());
+  $('warn').innerHTML=[...c.warn,...(dup?['Tên file này đã có trong danh sách.']:[])].map(w=>`<li>${esc(w)}</li>`).join('');
+  const nx=['cq','hl','tt','the'].filter(i=>v[i].trim()).length;$('nx').textContent=nx?'(đang ghi '+nx+' trường)':'(không bắt buộc)';
+  store();
+}
+function rows(){
+  const q=bare(clean($('q').value)).toLowerCase();
+  const m=list.map((x,i)=>[x,i]).filter(([x])=>!q||bare(clean(x.file+' '+x.v.so+' '+x.v.trich)).toLowerCase().includes(q));
+  $('cnt').textContent=list.length?'('+list.length+')':'';
+  $('tbl').hidden=!m.length;$('empty').hidden=!!m.length;$('cpAll').disabled=!list.length;$('q').hidden=!list.length;
+  $('empty').textContent=list.length?'Không có văn bản khớp.':'Chưa có văn bản nào. Bấm “Lưu vào danh sách” sau khi kiểm tra tên file.';
+  $('list').innerHTML=m.map(([x,i])=>`<tr><td class="f">${esc(x.file)}</td><td>${esc(x.v.so)}</td><td class="n">${esc(x.v.ngay)}</td><td class="n"><button class="text" data-e="${i}">Mở lại</button><button class="text" data-d="${i}">Xóa</button></td></tr>`).join('');
+}
+const state=()=>({v:get(),list,open:[$('d1').open,$('d2').open]});
+function store(){try{localStorage.setItem(KEY,JSON.stringify(state()))}catch{}}
+function toast(m,undo){clearTimeout(tm);$('tmsg').textContent=m;$('undo').hidden=!undo;$('undo').onclick=()=>{undo();$('toast').hidden=true};$('toast').hidden=false;tm=setTimeout(()=>$('toast').hidden=true,undo?8000:2500)}
+async function copy(t,m){
+  try{await navigator.clipboard.writeText(t);toast(m)}
+  catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();toast(ok?m:'Trình duyệt chặn sao chép. Hãy bôi đen rồi chép tay.')}
+}
+function load(o){const old=doc(get());set(doc(o));render();return()=>{set(old);render()}}
+function start(s){
+  if(!s||!s.v){try{s=JSON.parse(localStorage.getItem(KEY))}catch{}}
+  if(s&&s.v){set(s.v);if(Array.isArray(s.list))list=s.list.filter(x=>x&&x.v&&typeof x.file==='string');if(s.open){$('d1').open=!!s.open[0];$('d2').open=!!s.open[1]}}
+  else set(doc(SAMPLES[0][1]));
+  render();rows();
+}
+$('form').addEventListener('input',render);$('form').addEventListener('change',render);
+$('d1').ontoggle=$('d2').ontoggle=store;
+$('samples').onclick=e=>{const i=e.target.dataset.s;if(i!=null)toast('Đã nạp mẫu',load(SAMPLES[i][1]))};
+$('clear').onclick=()=>{toast('Đã xóa trắng biểu mẫu',load({}));$('so').focus()};
+$('cpName').onclick=()=>copy(cur.file,'Đã sao chép tên file');
+$('cpYaml').onclick=()=>copy(cur.yaml,'Đã sao chép YAML');
+$('save').onclick=()=>{
+  const x={file:cur.file,v:get()},i=list.findIndex(y=>y.file.toLowerCase()===x.file.toLowerCase()),old=[...list];
+  if(i>=0)list[i]=x;else list.unshift(x);
+  rows();render();toast(i>=0?'Đã cập nhật mục trùng tên':'Đã lưu vào danh sách',()=>{list=old;rows();render()});
+};
+$('q').oninput=rows;
+$('list').onclick=e=>{
+  const{e:o,d}=e.target.dataset;
+  if(o!=null){toast('Đã mở lại văn bản',load(list[o].v));scrollTo({top:0})}
+  if(d!=null){const old=[...list];list.splice(d,1);rows();render();toast('Đã xóa khỏi danh sách',()=>{list=old;rows();render()})}
+};
+$('cpAll').onclick=()=>{
+  const cell=s=>{s=clean(String(s));return/^[=+@-]/.test(s)?"'"+s:s};
+  copy([['Tên file','Số hiệu','Ngày ban hành','Loại văn bản','Trích yếu','Cơ quan ban hành'],...list.map(x=>{const b=build(x.v);return[x.file,b.so,b.d?b.d.iso:'',b.type?b.type[0]:'',b.trich,x.v.cq]})].map(r=>r.map(cell).join('\t')).join('\n'),'Đã sao chép '+list.length+' dòng');
+};
+const hot=window.claude?.hot;hot?.snapshot?.(state);
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+window.claude?.use?.('downloads').then(dl=>{
+  if(!dl)return;$('dl').hidden=false;
+  $('dl').onclick=async()=>{try{await dl.save({filename:cur.base+'.md',data:cur.yaml})}catch{toast('Chưa tải được file .md')}};
+}).catch(()=>{});
+}
+</script></body></html>
