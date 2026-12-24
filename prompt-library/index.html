@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Prompt collections</title>
+<meta name="claude:search" content="A prompt library that stores AI prompts in named collections. Search, star, edit and copy prompts, fill in blanks before copying, and paste a whole post or list to import many prompts at once. Sky blue header, collection list at the side, prompts as large text cards. Also called a prompt manager, prompt book or swipe file.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#eaf3fb);--soft:light-dark(#4a5b70,#a9bccf);--band:light-dark(#4fb3e8,#14405e);--card:light-dark(#e9f5fc,#13263b);--line:light-dark(#b9d6e6,#2c4560);--field:light-dark(#fff,#0b1726);--hot:#ff7a1a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:28px;overflow-wrap:anywhere}h3{font-size:19px;line-height:1.25;overflow-wrap:anywhere}
+header,main{padding:28px max(16px,calc((100% - 1240px)/2),4vw)}
+header{background:var(--band)}
+.top,.head,.acts,.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.top,.head{justify-content:space-between}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:transparent;font-weight:500;cursor:pointer}
+button:hover{border-color:var(--ink)}
+header button{border-color:var(--ink)}
+.go,header .go{background:var(--hot);border-color:var(--hot);color:#10223a;font-weight:600}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--field)}
+textarea{resize:vertical;line-height:1.5}.fills textarea{field-sizing:content;max-height:240px}
+#q{margin-top:20px;min-height:54px;border-color:var(--ink);font-size:18px}
+main{display:grid;grid-template-columns:230px minmax(0,1fr);gap:36px;align-items:start}
+nav{display:grid;gap:4px}
+nav button{display:flex;justify-content:space-between;gap:12px;border-color:transparent;text-align:start}
+nav button[aria-current=true]{background:var(--ink);color:var(--bg)}
+#list{columns:2 330px;column-gap:16px;margin-top:20px}
+article{break-inside:avoid;background:var(--card);border-radius:12px;padding:20px;margin-bottom:16px}
+article header{all:unset;display:flex;justify-content:space-between;gap:8px;align-items:start}
+.star{flex:none;width:44px;padding:0;margin:-9px -9px 0 0;border:0!important}
+.star svg{display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:1.8}
+.star[aria-pressed=true] svg{fill:var(--hot);stroke:var(--hot)}
+.body{margin:10px 0 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+mark{background:none;color:inherit;font-weight:600;border-bottom:2px solid var(--hot)}
+.meta,.note{color:var(--soft);font-size:14px;margin:0;overflow-wrap:anywhere}
+.meta{margin-bottom:12px}a{color:inherit}
+.fills{display:grid;gap:8px;margin-bottom:14px}
+label{display:grid;gap:4px;font-size:14px;font-weight:500}label :is(input,select,textarea){font-size:16px;font-weight:400}
+.empty{padding:36px 24px;background:var(--card);border-radius:12px;margin-top:20px}
+.empty p{max-width:60ch}
+dialog{width:min(620px,calc(100vw - 24px));max-height:92dvh;overflow:auto;border:0;border-radius:14px;padding:24px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0b1726aa}
+form{display:grid;gap:16px}.row{justify-content:flex-end}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#toast{position:fixed;inset:auto 16px 16px;margin:auto;width:fit-content;max-width:calc(100vw - 32px);display:flex;gap:12px;align-items:center;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 18px;z-index:9}
+@media(max-width:800px){main{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:16px}nav{display:flex;overflow-x:auto;padding:4px}nav button{flex:none;border-color:var(--line)}}
+@media(max-width:480px){.pair{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>Prompt collections</h1>
+    <div class="acts"><button id="imp">Paste a list</button><button id="add" class="go">New prompt</button></div></div>
+  <input id="q" type="search" aria-label="Search prompts" placeholder="Search prompts, tools or collections">
+</header>
+<main>
+  <nav id="nav" aria-label="Collections"></nav>
+  <section>
+    <div class="head"><h2 id="name">All prompts</h2>
+      <div class="acts"><button id="ren" hidden>Rename</button><button id="rem" hidden>Delete collection</button><button id="all">Copy all</button></div></div>
+    <div id="list"></div>
+    <div id="empty" class="empty"><h3 id="eh">Loading your prompts</h3><p id="ep"></p></div>
+  </section>
+</main>
+
+<dialog id="dp" aria-labelledby="dph"><form id="fp">
+  <h2 id="dph">New prompt</h2>
+  <label>Title<input id="p-title" required maxlength="120"></label>
+  <label>Prompt<textarea id="p-body" rows="7" required></textarea></label>
+  <p class="note">Put {curly braces} around anything that changes, such as {city}. You can fill it in before copying.</p>
+  <div class="pair"><label>Collection<select id="p-coll"></select></label><label>Works with<input id="p-tool" placeholder="Any assistant" maxlength="60"></label></div>
+  <label>Source link or note<input id="p-source" maxlength="400"></label>
+  <div class="row"><button type="button" data-close>Cancel</button><button class="go">Save prompt</button></div>
+</form></dialog>
+
+<dialog id="di" aria-labelledby="dih"><form id="fi">
+  <h2 id="dih">Paste a list</h2>
+  <label>Prompts from a post, article or notes<textarea id="i-text" rows="9" required></textarea></label>
+  <p class="note" id="i-count">Bulleted or numbered lines, or blocks separated by a blank line, each become one prompt.</p>
+  <div class="pair"><label>Collection<select id="i-coll"></select></label><label>Source link or note<input id="i-source" maxlength="400"></label></div>
+  <div class="row"><button type="button" data-close>Cancel</button><button class="go">Add prompts</button></div>
+</form></dialog>
+
+<dialog id="dc" aria-labelledby="dch"><form id="fc">
+  <h2 id="dch">New collection</h2>
+  <label>Name<input id="c-name" required maxlength="60"></label>
+  <div class="row"><button type="button" data-close>Cancel</button><button class="go">Save collection</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden><span id="tt"></span><button id="undo">Undo</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const VAR=/\{([^{}\n]{1,60})\}/g;
+let db=null,prompts=[],colls=[],ready={p:false,c:false},problem='',sel='all',editing=null,editColl=null,fills={},timer,undoFn;
+const cards=new Map();
+
+/* ---------- messages ---------- */
+function toast(msg,undo){
+  $('tt').textContent=msg;undoFn=undo;$('undo').hidden=!undo;$('toast').hidden=false;
+  clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,undo?9000:3500);
+}
+$('undo').onclick=()=>{const f=undoFn;$('toast').hidden=true;f&&f()};
+async function save(fn){
+  if(!db||!ready.p||!ready.c){toast('Not saved. The library has not loaded yet.');return false}
+  try{await fn();return true}
+  catch(e){console.error(e);toast('Not saved. Check that you can edit this library, then try again.');return false}
+}
+async function copy(text,msg){
+  try{await navigator.clipboard.writeText(text);toast(msg)}
+  catch{toast('Copying was blocked. Select the text and copy it by hand.')}
+}
+
+/* ---------- reading ---------- */
+const collName=id=>colls.find(c=>c.id===id)?.name||'Unsorted';
+const inColl=(p,s)=>s==='all'||(s==='starred'?!!p.fav:s==='unsorted'?!colls.some(c=>c.id===p.coll):p.coll===s);
+const vars=p=>[...new Set([...String(p.body).matchAll(VAR)].map(m=>m[1]))];
+const filled=p=>String(p.body).replace(VAR,(m,v)=>fills[p.id]?.[v]||m);
+function shown(){
+  const words=$('q').value.toLowerCase().split(/\s+/).filter(Boolean);
+  return prompts.filter(p=>{
+    const t=[p.title,p.body,p.tool,collName(p.coll)].join(' ').toLowerCase();
+    return inColl(p,sel)&&words.every(w=>t.includes(w));
+  });
+}
+
+/* ---------- drawing ---------- */
+const bodyHTML=p=>String(p.body).split(/(\{[^{}\n]{1,60}\})/).map(s=>{
+  const m=s.match(/^\{(.+)\}$/);return m?`<mark>${esc(fills[p.id]?.[m[1]]||s)}</mark>`:esc(s)}).join('');
+function sourceHTML(s){
+  if(!s)return'';
+  if(!/^https:\/\//.test(s))return esc(s);
+  let host=s;try{host=new URL(s).hostname}catch{return esc(s)}
+  return `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(host)}</a>`;
+}
+const cardHTML=p=>`<header><h3>${esc(p.title)}</h3><button class="star" data-act="fav" aria-pressed="${!!p.fav}" aria-label="Star this prompt"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3.1 1.2-6.2L3 9.600l6.300-.8z"/></svg></button></header>
+<p class="body">${bodyHTML(p)}</p>
+${vars(p).length?`<div class="fills">${vars(p).map(v=>`<label>${esc(v[0].toUpperCase()+v.slice(1))}<textarea rows="1" data-var="${esc(v)}">${esc(fills[p.id]?.[v])}</textarea></label>`).join('')}</div>`:''}
+<p class="meta">${[esc(collName(p.coll)),esc(p.tool),sourceHTML(p.source)].filter(Boolean).join(' · ')}</p>
+<div class="acts"><button class="go" data-act="copy">Copy</button><button data-act="edit">Edit</button><button data-act="del">Delete</button></div>`;
+
+function draw(){
+  if(!['all','starred','unsorted'].includes(sel)&&ready.c&&!colls.some(c=>c.id===sel))sel='all';
+  const items=[['all','All prompts'],['starred','Starred'],...colls.map(c=>[c.id,c.name])];
+  if(prompts.some(p=>inColl(p,'unsorted'))||sel==='unsorted')items.push(['unsorted','Unsorted']);
+  $('nav').innerHTML=items.map(([id,n])=>`<button data-id="${esc(id)}" aria-current="${id===sel}"><span>${esc(n)}</span><span>${prompts.filter(p=>inColl(p,id)).length}</span></button>`).join('')+'<button data-new>+ New collection</button>';
+  $('name').textContent=items.find(i=>i[0]===sel)?.[1]||'All prompts';
+  const own=colls.some(c=>c.id===sel);$('ren').hidden=$('rem').hidden=!own;
+
+  // Cards are kept and only changed ones are redrawn, so a field being typed in is never replaced.
+  const list=shown(),keep=new Set(list.map(p=>p.id));
+  for(const[id,c]of cards)if(!keep.has(id)){c.el.remove();cards.delete(id)}
+  list.forEach((p,i)=>{
+    const key=JSON.stringify([p,collName(p.coll)]);let c=cards.get(p.id);
+    if(!c){c={el:document.createElement('article')};c.el.dataset.id=p.id;cards.set(p.id,c)}
+    if(c.key!==key){c.el.innerHTML=cardHTML(p);c.key=key}
+    if($('list').children[i]!==c.el)$('list').insertBefore(c.el,$('list').children[i]||null);
+  });
+  $('all').hidden=!list.length;
+  $('empty').hidden=!!list.length;
+  const loaded=ready.p&&ready.c;
+  const[h,t]=problem?['Your prompts could not load',problem]
+    :!loaded?['Loading your prompts','']
+    :!prompts.length?['Start your first collection','Write a prompt, or paste a post full of them and each one is saved separately.']
+    :$('q').value?['No matching prompts','Try fewer words, or search from All prompts.']
+    :sel==='starred'?['Nothing starred yet','Star a prompt to keep it here.']
+    :['This collection is empty','Add a new prompt or paste a list into it.'];
+  $('eh').textContent=h;$('ep').textContent=t;
+}
+
+/* ---------- list actions ---------- */
+$('q').oninput=draw;
+$('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('new'in b.dataset)return openColl();sel=b.dataset.id;draw()};
+$('list').addEventListener('input',e=>{
+  const v=e.target.dataset.var;if(!v)return;
+  const el=e.target.closest('article'),p=prompts.find(x=>x.id===el.dataset.id);if(!p)return;
+  (fills[p.id]??={})[v]=e.target.value;el.querySelector('.body').innerHTML=bodyHTML(p);
+});
+$('list').onclick=async e=>{
+  const act=e.target.closest('[data-act]')?.dataset.act;if(!act)return;
+  const p=prompts.find(x=>x.id===e.target.closest('article').dataset.id);if(!p)return;
+  if(act==='copy'){const left=vars({body:filled(p)}).length;copy(filled(p),left?`Copied with ${left} blank${left>1?'s':''} still to fill`:'Prompt copied')}
+  if(act==='edit')openPrompt(p);
+  if(act==='fav')save(()=>db.doc('prompts/'+p.id).update({fav:!p.fav}));
+  if(act==='del'){const{id,...d}=p;if(await save(()=>db.doc('prompts/'+id).delete()))toast('Prompt deleted',()=>save(()=>db.doc('prompts/'+id).set(d)))}
+};
+$('all').onclick=()=>{const l=shown();copy(l.map(p=>`## ${p.title}\n${filled(p)}`).join('\n\n'),`${l.length} prompt${l.length>1?'s':''} copied`)};
+
+/* ---------- dialogs ---------- */
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+function options(el,val){
+  el.innerHTML='<option value="">Unsorted</option>'+colls.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  el.value=colls.some(c=>c.id===val)?val:'';
+}
+function openPrompt(p){
+  editing=p?.id||null;$('dph').textContent=p?'Edit prompt':'New prompt';
+  $('p-title').value=p?.title||'';$('p-body').value=p?.body||'';$('p-tool').value=p?.tool||'';$('p-source').value=p?.source||'';
+  options($('p-coll'),p?p.coll:sel);$('dp').showModal();
+}
+function openColl(c){editColl=c?.id||null;$('dch').textContent=c?'Rename collection':'New collection';$('c-name').value=c?.name||'';$('dc').showModal()}
+$('add').onclick=()=>openPrompt();
+$('imp').onclick=()=>{options($('i-coll'),sel);count();$('di').showModal()};
+$('ren').onclick=()=>openColl(colls.find(c=>c.id===sel));
+$('rem').onclick=async()=>{
+  const{id,...d}=colls.find(c=>c.id===sel);
+  if(await save(()=>db.doc('collections/'+id).delete()))toast('Collection deleted. Its prompts are in Unsorted.',()=>save(()=>db.doc('collections/'+id).set(d)));
+};
+async function submit(e,fn){
+  e.preventDefault();const b=e.target.querySelector('.go');if(b.disabled)return;
+  b.disabled=true;try{await fn()}finally{b.disabled=false}
+}
+$('fp').onsubmit=e=>submit(e,async()=>{
+  const d={title:$('p-title').value.trim(),body:$('p-body').value.trim(),tool:$('p-tool').value.trim(),coll:$('p-coll').value,source:$('p-source').value.trim()};
+  if(!d.title||!d.body)return toast('Add a title and a prompt.');
+  const ok=await save(()=>editing?db.doc('prompts/'+editing).update(d):db.doc('prompts/'+uid()).set({...d,fav:false,at:Date.now()}));
+  if(ok){$('dp').close();$('fp').reset();toast('Prompt saved')}
+});
+$('fc').onsubmit=e=>submit(e,async()=>{
+  const name=$('c-name').value.trim();if(!name)return toast('Give the collection a name.');
+  const id=editColl||uid();
+  const ok=await save(()=>editColl?db.doc('collections/'+id).update({name}):db.doc('collections/'+id).set({name,at:Date.now()}));
+  if(ok){$('dc').close();toast('Collection saved')}
+});
+
+/* ---------- import ---------- */
+const BULLET=/^\s*(?:[-*•–]|\d{1,3}[.)]|\d\uFE0F?\u20E3)\s+/;
+function split(text){
+  const lines=text.replace(/\r/g,'').split('\n');
+  if(lines.filter(l=>BULLET.test(l)).length>1){
+    const out=[];let gap=false;
+    for(const l of lines){
+      if(BULLET.test(l)){out.push(l.replace(BULLET,''));gap=false}
+      else if(!l.trim())gap=true;
+      else if(out.length&&!gap)out[out.length-1]+='\n'+l.trim();
+      else{out.push(l);gap=false}
+    }
+    return out.map(s=>s.trim()).filter(Boolean);
+  }
+  return text.replace(/\r/g,'').split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);
+}
+const titleOf=s=>{const l=s.split('\n')[0].replace(/^["“”']+|["“”']+$/g,'');return l.length<=60?l:l.slice(0,60).replace(/\s+\S*$/,'')+'…'};
+function count(){const n=split($('i-text').value).length;$('i-count').textContent=n?`${n} prompt${n>1?'s':''} found. You can edit or delete each one afterwards.`:'Bulleted or numbered lines, or blocks separated by a blank line, each become one prompt.'}
+$('i-text').oninput=count;
+$('fi').onsubmit=e=>submit(e,async()=>{
+  const list=split($('i-text').value),coll=$('i-coll').value,source=$('i-source').value.trim(),t=Date.now(),ids=[];
+  if(!list.length)return toast('Paste at least one prompt.');
+  const ok=await save(async()=>{for(const[i,body]of list.entries()){const id=uid();await db.doc('prompts/'+id).set({title:titleOf(body),body,tool:'',coll,source,fav:false,at:t-i});ids.push(id)}});
+  if(!ok){
+    // Keep only what was not saved, so trying again adds no duplicates.
+    if(ids.length){$('i-text').value=list.slice(ids.length).map(s=>'- '+s).join('\n');count();toast(`${ids.length} saved. The rest are still in the box.`)}
+    return;
+  }
+  $('di').close();$('fi').reset();sel=coll||'unsorted';$('q').value='';draw();
+  toast(`${ids.length} prompt${ids.length>1?'s':''} added`,()=>save(async()=>{for(const id of ids)await db.doc('prompts/'+id).delete()}));
+});
+
+/* ---------- start ---------- */
+const FIELDS=['p-title','p-body','p-tool','p-source','p-coll','i-text','i-source','i-coll','c-name','q'];
+let restore=null;
+function boot(s){
+  if(!s||!s.f)return;
+  sel=s.sel||'all';fills=s.fills||{};restore=s;$('q').value=s.f.q||'';draw();
+}
+function reopen(){
+  if(!restore||!ready.c||!ready.p)return;
+  const s=restore;restore=null;options($('p-coll'));options($('i-coll'));
+  if(!document.querySelector('dialog[open]')&&['dp','di','dc'].includes(s.open)){
+    editing=s.editing;editColl=s.editColl;
+    for(const i of FIELDS)if(i!=='q')$(i).value=s.f[i]??'';
+    if(editing)$('dph').textContent='Edit prompt';if(editColl)$('dch').textContent='Rename collection';
+    count();$(s.open).showModal();
+  }
+}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({sel,fills,editing,editColl,open:document.querySelector('dialog[open]')?.id||'',f:Object.fromEntries(FIELDS.map(i=>[i,$(i).value]))}));
+if(hot?.ready)hot.ready(boot);else boot(hot?.data);
+draw();
+(async()=>{
+  const late=setTimeout(()=>{if(!ready.p||!ready.c){problem='This is taking longer than usual. Check that you are signed in to Claude, then reopen the page.';draw()}},10000);
+  try{db=await window.claude?.use?.('db')}catch(e){console.error(e)}
+  if(!db){clearTimeout(late);problem='Open this page while signed in to Claude to see and save prompts.';return draw()}
+  const watch=(name,k,set)=>db.collection(name).onSnapshot(s=>{
+    set(s.docs.map(d=>({...d.data(),id:d.id})));
+    if(s.docs.length||!s.metadata?.fromCache)ready[k]=true;
+    if(ready.p&&ready.c){clearTimeout(late);problem=''}
+    draw();reopen();
+  },e=>{console.error(e);clearTimeout(late);problem='Reopen the page to try again.';draw()});
+  watch('prompts','p',l=>prompts=l.sort((a,b)=>(b.at||0)-(a.at||0)));
+  watch('collections','c',l=>colls=l.sort((a,b)=>(a.at||0)-(b.at||0)));
+})();
+}
+</script>
+</body>
+</html>
